@@ -182,36 +182,19 @@
     "5371043257": "off"
   },
   "ct_announced": true,
-  "day": {
-    "smc|XAUUSD|15m": {
-      "_basis": -4.18,
-      "_source": "binance:XAUTUSDT",
-      "copy": true,
-      "cut": 1795643100000,
-      "dir": -1,
-      "entry": 3516.25,
-      "kind": "day",
-      "led": "smc_d",
-      "pair": "XAUUSD",
-      "px": null,
-      "sl": 3529.49,
-      "status": "done",
-      "tf": "15m",
-      "time": 1795614300000
-    }
-  },
+  "day": {},
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
-      "_basis": -8.4,
+      "_basis": -9.94,
       "_source": "binance:XAUTUSDT",
       "dir": -1,
-      "entry": 3706.44,
+      "entry": 3717.35,
       "sent": null,
-      "sl": 3760.9500000000003,
+      "sl": 3762.4900000000002,
       "status": "skipped",
-      "time": 1795058100000,
-      "tp": 3597.4199999999996
+      "time": 1795057200000,
+      "tp": 3627.0699999999993
     }
   },
   "dtc_announced": true,
