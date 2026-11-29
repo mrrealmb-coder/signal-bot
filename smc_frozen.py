@@ -59,7 +59,14 @@ def evaluate(saved,bars,now_ms,step_ms,stale_r=None):
 
 def select(rec,candidate,bars,now_ms,step_ms):
     saved=rec.get('frozen') if rec else None
-    if saved and (rec.get('status') == 'filled' or candidate and candidate['time']==saved['time']
-                  or rec.get('status') == 'pending' and candidate is None):
+    if not saved:
+        return candidate
+    if rec.get('status') == 'filled' or candidate and candidate['time']==saved['time']:
         return evaluate(saved,bars,now_ms,step_ms)
+    if rec.get('status') == 'pending':
+        observed=evaluate(saved,bars,now_ms,step_ms)
+        # Only a publishable replacement can retire an unfilled limit. A
+        # touch before this poll belongs to the already published setup.
+        if not candidate or candidate['status'] != 'pending' or observed['status'] in ('filled','tp','sl'):
+            return observed
     return candidate

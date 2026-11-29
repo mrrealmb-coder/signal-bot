@@ -5,7 +5,7 @@ from pathlib import Path
 from contextlib import ExitStack
 from unittest.mock import patch
 from smc_frozen import freeze,evaluate,select
-from signal_bot import smc_setup,smc_hours_ok,dtc_stale,DTC
+from signal_bot import smc_setup,smc_hours_ok,dtc_stale,DTC,reconcile_smc_feed
 
 H=3600000
 def swing_bars(day_start,break_hour):
@@ -75,7 +75,8 @@ class FrozenTests(unittest.TestCase):
     def test_new_setup_can_replace_unfilled_limit_as_before(self):
         saved=freeze(setup(),[bar(0,95,99,94,96)])
         newer=dict(setup(),time=STEP*2)
-        self.assertEqual(select(dict(status='pending',frozen=saved),newer,[],STEP*2,STEP),newer)
+        rows = [bar(1, 95, 99, 94, 96)]
+        self.assertEqual(select(dict(status='pending',frozen=saved),newer,rows,STEP*2,STEP),newer)
 
     def test_research_stale_cancels_before_later_fill(self):
         saved=freeze(setup(),[bar(0,95,99,94,96)])
@@ -92,6 +93,22 @@ class FrozenTests(unittest.TestCase):
         saved=freeze(setup(),[bar(0,95,99,94,96)])
         r=evaluate(saved,[bar(1,99,101,89,90)],STEP*2,STEP,stale_r=1)
         self.assertEqual(r['status'],'filled')
+
+    def test_old_limit_can_fill_between_new_break_and_publication(self):
+        saved = freeze(setup(), [bar(0, 95, 99, 94, 96)])
+        rec = dict(status='pending', frozen=saved)
+        newer = dict(setup(), time=2*STEP, entry=115)
+        rows = [bar(1, 95, 99, 94, 96), bar(2, 99, 103, 98, 102)]
+        result = select(rec, newer, rows, 2*STEP+1000, STEP)
+        self.assertEqual((result['time'], result['status']), (saved['time'], 'filled'))
+
+    def test_unpublishable_setup_does_not_displace_previous_limit(self):
+        saved = freeze(setup(), [bar(0, 95, 99, 94, 96)])
+        rec = dict(status='pending', frozen=saved)
+        newer = dict(setup(), time=2*STEP, status='skip')
+        rows = [bar(1, 95, 99, 94, 96), bar(2, 96, 99, 94, 97)]
+        result = select(rec, newer, rows, 2*STEP+1000, STEP)
+        self.assertEqual((result['time'], result['status']), (saved['time'], 'pending'))
 
     def test_rounding_and_nonmutation(self):
         s=dict(setup(),sl=110.123456);original=copy.deepcopy(s)
@@ -145,5 +162,43 @@ class FrozenTests(unittest.TestCase):
         self.assertEqual((item['entry'],item['sl'],item['tp'],item['exit']),(100,110,80,110))
         self.assertEqual(state['smc']['XAUUSD|15m']['status'],'sl')
         self.assertEqual(state['history'][-1]['exit'],110)
+
+
+class SmcFeedTests(unittest.TestCase):
+    @staticmethod
+    def row(t, status='pending', expires=130, method='smc', tf='15m'):
+        return dict(id=f'{method}|XAUUSD|{tf}|{t}', pair='XAUUSD', tf=tf, method=method,
+                    signal_time=t, status=status, expires=expires, updated=t,
+                    chat='day', entry=100, sl=110, tp=80)
+
+    def test_supersession_retires_only_exact_unfilled_order_immediately(self):
+        old = self.row(10)
+        filled = self.row(11, status='filled')
+        other_lane = self.row(10, tf='5m')
+        state = dict(feed={'signals': [old, filled, other_lane]},
+                     smc={'XAUUSD|15m': {'time': 10, 'status': 'pending'}})
+        reconcile_smc_feed(state, 20, replaced=('XAUUSD|15m', 10))
+        self.assertEqual(old, dict(self.row(10), status='cancelled', updated=20))
+        self.assertEqual(filled, self.row(11, status='filled'))
+        self.assertEqual(other_lane, self.row(10, tf='5m'))
+
+    def test_backfill_is_one_time_and_preserves_live_or_uncertain_rows(self):
+        tracked = self.row(40, expires=100)
+        filled = self.row(20, status='filled', expires=100)
+        elapsed = self.row(10, expires=100)
+        future = self.row(15)
+        unknown = self.row(16, expires=None)
+        other = self.row(30, expires=100, method='vp')
+        state = dict(feed={'signals': [elapsed, tracked, filled, future, unknown, other]},
+                     smc={'XAUUSD|15m': {'time': 40, 'status': 'pending'}})
+        reconcile_smc_feed(state, 100)
+        reconcile_smc_feed(state, 101)
+        self.assertEqual(elapsed, dict(self.row(10, expires=100), status='expired', updated=100))
+        self.assertEqual(tracked, self.row(40, expires=100))
+        self.assertEqual(filled, self.row(20, status='filled', expires=100))
+        self.assertEqual(future, self.row(15))
+        self.assertEqual(unknown, self.row(16, expires=None))
+        self.assertEqual(other, self.row(30, expires=100, method='vp'))
+
 
 if __name__=='__main__':unittest.main()

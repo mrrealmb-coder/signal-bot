@@ -1921,6 +1921,28 @@ FEED_NAMES = {"smc": "🧠 SMC", "vp": "📦 VP", "amd": "⚡ AMD", "va": "🧪 
 FEED_ACTIVE = ("pending", "filled", "open")
 
 
+def reconcile_smc_feed(state, now_ms, replaced=None):
+    """Retire pending feed rows without changing the tracked trade or its realized result."""
+    feed = state.get("feed")
+    if not isinstance(feed, dict):
+        return
+    tracked = state.get("smc", {})
+    for item in feed.get("signals", []):
+        if item.get("method") != "smc" or item.get("status") != "pending":
+            continue
+        key = f"{item['pair']}|{item['tf']}"
+        signal_time = item.get("signal_time")
+        deadline = item.get("expires")
+        expired = type(deadline) is int and 0 < deadline <= now_ms
+        current = tracked.get(key, {})
+        if replaced == (key, signal_time):
+            item.update(status="expired" if expired else "cancelled", updated=now_ms)
+        elif expired and (signal_time != current.get("time") or current.get("status") == "expired"):
+            # A pending row stops being usable after the deadline if no active
+            # tracker owns it. Do not infer a fill or P&L.
+            item.update(status="expired", updated=now_ms)
+
+
 def lot_size(pair_key, entry, sl):
     """lot_lines()-тэй ижил дүрмээр лотын тоо (алтнаас бусад, эсвэл SL хэт хол бол None)."""
     if pair_key != "XAUUSD" or not RISK["usd"] or entry is None or sl is None or entry == sl:
@@ -2555,6 +2577,8 @@ def main():
                 else:
                     send_signal(msg, dmsg, png, copy)
                 if not ct:
+                    if rec and rec.get("status") == "pending":
+                        reconcile_smc_feed(state, now_ms, replaced=(key, rec["time"]))
                     feed_put(state, "smc", key, S, S["status"], "limit",
                              "scalp" if scalp else ("day" if dmsg != msg else "swing"), now_ms)
                 print(f"  → {label} санаа илгээлээ")
@@ -3127,6 +3151,7 @@ def main():
             json.dump(last_fetch, f)
     except OSError:
         pass
+    reconcile_smc_feed(state, now_ms)
     save_state(state)
     return 0
 
