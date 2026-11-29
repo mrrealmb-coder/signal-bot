@@ -429,10 +429,10 @@
         "pair": "XAUUSD",
         "signal_time": 1795089600000,
         "sl": 3740.09,
-        "status": "pending",
+        "status": "expired",
         "tf": "15m",
         "tp": 3723.8,
-        "updated": 1795090625738
+        "updated": 1795961346291
       },
       {
         "chat": "day",
@@ -447,10 +447,10 @@
         "pair": "XAUUSD",
         "signal_time": 1795098600000,
         "sl": 3728.04,
-        "status": "pending",
+        "status": "expired",
         "tf": "15m",
         "tp": 3701.12,
-        "updated": 1795098606308
+        "updated": 1795961346291
       },
       {
         "chat": "day",
@@ -465,10 +465,10 @@
         "pair": "XAUUSD",
         "signal_time": 1795188600000,
         "sl": 3593.21,
-        "status": "pending",
+        "status": "expired",
         "tf": "15m",
         "tp": 3545.69,
-        "updated": 1795188606267
+        "updated": 1795961346291
       },
       {
         "chat": "day",
@@ -483,10 +483,10 @@
         "pair": "XAUUSD",
         "signal_time": 1795196700000,
         "sl": 3565.94,
-        "status": "pending",
+        "status": "expired",
         "tf": "15m",
         "tp": 3518.11,
-        "updated": 1795196706020
+        "updated": 1795961346291
       },
       {
         "chat": "day",
@@ -543,10 +543,10 @@
         "pair": "XAUUSD",
         "signal_time": 1795607100000,
         "sl": 3540.65,
-        "status": "pending",
+        "status": "expired",
         "tf": "15m",
         "tp": 3510.04,
-        "updated": 1795607106579
+        "updated": 1795961346291
       },
       {
         "chat": "day",
