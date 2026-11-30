@@ -186,15 +186,15 @@
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
-      "_basis": -9.61,
+      "_basis": -8.27,
       "_source": "binance:XAUTUSDT",
       "dir": -1,
-      "entry": 3553.6,
+      "entry": 3560.58,
       "sent": null,
-      "sl": 3564.42,
+      "sl": 3572.59,
       "status": "skipped",
-      "time": 1795154400000,
-      "tp": 3531.9599999999996
+      "time": 1795155300000,
+      "tp": 3536.5599999999995
     }
   },
   "dtc_announced": true,
@@ -1706,7 +1706,7 @@
   },
   "owner": "5371043257",
   "pending": {},
-  "report_week": "2026-W48",
+  "report_week": "2026-W49",
   "scalp": {
     "XAUUSD|5m": {
       "_basis": -2.76,
