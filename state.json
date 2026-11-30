@@ -186,15 +186,15 @@
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
-      "_basis": -10.21,
+      "_basis": -11.3,
       "_source": "binance:XAUTUSDT",
       "dir": -1,
-      "entry": 3523.02,
+      "entry": 3516.7200000000003,
       "sent": null,
-      "sl": 3563.35,
+      "sl": 3562.78,
       "status": "skipped",
-      "time": 1795199400000,
-      "tp": 3442.36
+      "time": 1795200300000,
+      "tp": 3424.6000000000004
     }
   },
   "dtc_announced": true,
@@ -1808,9 +1808,21 @@
     }
   },
   "smc_m10_shadow": {
-    "active": null,
-    "checked_close": 1796044800000,
-    "last_setup": null,
+    "active": {
+      "_basis": -11.3,
+      "_source": "binance:XAUTUSDT",
+      "dir": -1,
+      "entry": 3649.11,
+      "expires": 1796067000000,
+      "next_minute": 1796045400000,
+      "seen_at": 1796045416329,
+      "sl": 3655.65,
+      "status": "pending",
+      "time": 1796045400000,
+      "tp": 3636.04
+    },
+    "checked_close": 1796045400000,
+    "last_setup": 1796045400000,
     "records": [],
     "started_at": 1795695372597,
     "version": 1
