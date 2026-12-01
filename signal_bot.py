@@ -126,7 +126,9 @@ AMD = {"telegram": False, "rng": (2, 7), "man": (7, 11), "sl_buf_atr": 0.1, "max
 #   4) Эрсдэл ≤ 3 ATR, TP ≥ 0.5R. Өдөрт ганц (эхний) боломж. Арилжааны өдрийн төгсгөл / IC-ийн өдрийн хаалтаар хаана.
 # 2021-04 – 2026-10 PAXG (1 минутын дарааллаар, IC Raw зардлаар): +14R / 687 арилжаа; 2021–2023 −17R, 2023-10-аас +31R,
 # сүүлийн 12 сар +37R / 88. Чиг сул, савлагаатай зах зээлд ажилладаг (VP-ийн эсрэг горим).
-VA80 = {"need": 2, "sl_buf_atr": 0.1, "max_r_atr": 3.0, "min_tp_r": 0.5, "fresh_bars": 2}
+VA80_STEP_MS = 15 * 60_000
+VA80 = {"need": 2, "sl_buf_atr": 0.1, "max_r_atr": 3.0, "min_tp_r": 0.5, "fresh_bars": 2,
+        "early_fresh_ms": 120_000}
 
 
 _NY_TZ = None
@@ -327,6 +329,7 @@ def fetch_binance(sym, tf):
             rows = http_json(f"{host}/api/v3/klines?symbol={sym}&interval={TF[tf][1]}&limit=1000")
             return [{"h": float(r[2]) - off, "l": float(r[3]) - off, "c": float(r[4]) - off, "ct": int(r[6]),
                      "v": float(r[5]), "o": float(r[1]) - off,
+                     "_taker_buy": r[9] if len(r) > 9 else None,
                      "_source": f"binance:{sym}", "_basis": off, "_snapshot_at": snapshot_at} for r in rows]
         except Exception as e:  # noqa: BLE001
             last_err = e
@@ -1038,7 +1041,20 @@ def amd_outcome(bars, P, now_ms):
     return {}
 
 
-def va80_signal(hbars, qbars, now_ms, step_ms=900000):
+def va80_delta(bar):
+    """Signed PAXG volume from the same Binance spot kline, in base units."""
+    try:
+        buy, total = float(bar.get("_taker_buy")), float(bar.get("v"))
+    except (TypeError, ValueError):
+        return 0.0
+    return round(2 * buy - total, 8) if 0 <= buy <= total and math.isfinite(total) else 0.0
+
+
+def va80_session(signal_time):
+    return day_key({"ct": signal_time - 1}, VA80_STEP_MS)
+
+
+def va80_signal(hbars, qbars, now_ms, step_ms=VA80_STEP_MS, *, early_delta=False):
     """Өнөөдрийн (арилжааны өдөр) хамгийн эхний VA re-entry дохио эсвэл None. hbars = 1 цаг (VA), qbars = 15 минут."""
     closed = [b for b in qbars if b["ct"] < now_ms]
     if len(closed) < 60:
@@ -1057,6 +1073,7 @@ def va80_signal(hbars, qbars, now_ms, step_ms=900000):
         return None
     end = (q + 1) * 86400000 - 2 * 3600000
     side, ext, cnt = 0, None, 0
+    saw_reentry = False
     for i in range(len(closed)):
         b = closed[i]
         if day_key(b, step_ms) != q:
@@ -1072,19 +1089,35 @@ def va80_signal(hbars, qbars, now_ms, step_ms=900000):
             continue
         ext = min(ext, b["l"]) if side == -1 else max(ext, b["h"])
         cnt += 1
-        if cnt < VA80["need"]:
-            continue
         d, e, at, t = -side, c, a[i], b["ct"] + 1
+        delta = 0.0
+        if not saw_reentry:
+            saw_reentry = True
+            # A stale first re-entry falls back to the ordinary two-close rule.
+            if (early_delta and i == len(closed) - 1 and now_ms - t < VA80["early_fresh_ms"]
+                    and t <= b.get("_snapshot_at", now_ms)):
+                observed = va80_delta(b)
+                if d * observed > 0:
+                    delta = observed
+        if not delta and cnt < VA80["need"]:
+            continue
         if math.isnan(at):
             return None
         sl = ext + side * VA80["sl_buf_atr"] * at
         risk = abs(e - sl)
         tp = va["vah"] if d == 1 else va["val"]
         if risk <= 0 or risk > VA80["max_r_atr"] * at or (tp - e) * d < VA80["min_tp_r"] * risk:
+            if delta and cnt < VA80["need"]:
+                continue
             return None
         cut = day_cut(t)
-        return {"dir": d, "time": t, "entry": e, "sl": sl, "tp": tp, "va": va, "ext": ext,
+        plan = {"dir": d, "time": t, "entry": e, "sl": sl, "tp": tp, "va": va, "ext": ext,
                 "end": min(end, cut or end), "age": len(closed) - 1 - i, "status": "open"}
+        if delta:
+            if now_ms >= plan["end"]:
+                continue
+            plan["early_delta"] = delta
+        return plan
     return None
 
 
@@ -1825,20 +1858,24 @@ def va80_message(pair_key, tf, P, price):
     d, va = P["dir"], P["va"]
     risk = abs(P["entry"] - P["sl"])
     rr = abs(P["tp"] - P["entry"]) / risk if risk else 0
+    delta = P.get("early_delta")
+    confirmation = (f"эхний M15 лаа VA дотор хаагдлаа · Эрт оролт · PAXG Delta {delta:+.2f}"
+                    if delta is not None else f"дараалан {VA80['need']} M15 лаа VA дотор хаагдлаа")
     lines = [
         f"🧪 VA 80% · {'🟢 BUY' if d == 1 else '🔴 SELL'}",
         f"{PAIRS[pair_key]['name']} · {TF[tf][4]}",
         f"Өмнөх өдрийн Value Area: VAL {fmt_p(va['val'], dec)} · POC {fmt_p(va['poc'], dec)} · VAH {fmt_p(va['vah'], dec)}",
-        f"Үнэ VA-гаас {'доош' if d == 1 else 'дээш'} гарч ({fmt_p(P['ext'], dec)} хүрээд) буцаж {VA80['need']} лаа дотор "
-        f"хаагдлаа · {fmt_time(P['time'])}",
+        f"Үнэ VA-гаас {'доош' if d == 1 else 'дээш'} гарч ({fmt_p(P['ext'], dec)} хүрээд) буцаж "
+        f"{confirmation} · {fmt_time(P['time'])}",
         "",
         f"Оролт (Market): {fmt_p(P['entry'], dec)}",
         f"SL: {fmt_p(P['sl'], dec)}  ({'−' if d == 1 else '+'}{fmt_p(risk, dec)})",
         f"TP ({'VAH' if d == 1 else 'VAL'}): {fmt_p(P['tp'], dec)}  ({'+' if d == 1 else '−'}{fmt_p(abs(P['tp'] - P['entry']), dec)} · {rr:.1f}R)",
         f"Хаах: TP/SL-д хүрэхгүй бол {fmt_time(P['end'])}-д (өдрийн хаалт) хаана.",
         f"Одоогийн үнэ: {fmt_p(price, dec)}",
-        "🧪 Туршилт: савлагаатай зах зээлд зориулсан, 200 өдрийн чигээс үл хамааран BUY/SELL хоёуланд гарна. "
-        "5.5 жилд нийт ≈ +14R (2021–2023 алдагдалтай, сүүлийн 12 сар +37R). Бодит үр дүнг 1 сар ажиглана.",
+        ("🧪 VA80 Delta-тай эрт оролтын туршилтын дохио." if delta is not None else
+         "🧪 Туршилт: савлагаатай зах зээлд зориулсан, 200 өдрийн чигээс үл хамааран BUY/SELL хоёуланд гарна. "
+         "5.5 жилд нийт ≈ +14R (2021–2023 алдагдалтай, сүүлийн 12 сар +37R). Бодит үр дүнг 1 сар ажиглана."),
     ]
     lines += lot_lines(pair_key, P["entry"], P["sl"])
     lines += ["", chart_link(pair_key, tf), "Автомат техник дохио. Санхүүгийн зөвлөгөө биш."]
@@ -1908,6 +1945,8 @@ def record(state, method, key, r, pos=None, exit_px=None, how=None):
     h = {"t": now, "m": method, "k": key, "dir": "BUY" if d == 1 else "SELL", "open": pos.get("time"),
          "entry": round(e, dec), "sl": round(pos["sl"], dec) if pos.get("sl") is not None else None,
          "exit": round(exit_px, dec), "r": round(r, 2), "how": HOW.get(how, how or "")}
+    if "early_delta" in pos:
+        h["early_delta"] = pos["early_delta"]
     if pair in PIP:
         h["pips"] = round(move / PIP[pair], 1)
     elif e:
@@ -1970,6 +2009,8 @@ def feed_put(state, method, key, P, status, order="market", chat="swing", now_ms
                 "dir": "BUY" if P["dir"] == 1 else "SELL", "order": order, "chat": chat,
                 "signal_time": P["time"], "entry": rnd(P["entry"]), "sl": rnd(P["sl"]), "tp": rnd(P.get("tp")),
                 "lots": lot_size(pair, P["entry"], P["sl"]), "expires": P.get("expires") or P.get("limit_time")}
+        if "early_delta" in P:
+            item["early_delta"] = P["early_delta"]
         feed["signals"].append(item)
     if item.get("status") == status and exit_px is None:
         return
@@ -2210,6 +2251,8 @@ def update_text(config, state, now_ms, inspect):
                     out.append(f"• Өмнөх боломж: {fmt_time(P['time'])}. Шинэ дохио биш; одоо оролт санал болгохгүй.")
                     continue
                 out.append(f"• {labels.get(status, status)} · {'BUY' if P['dir'] == 1 else 'SELL'} · {fmt_time(P['time'])}")
+                if method == "va80" and "early_delta" in P:
+                    out.append(f"• Delta-тай эрт оролт · PAXG Delta {P['early_delta']:+.2f}")
                 if status in ("open", "filled", "pending"):
                     out.append("• Entry {0} · SL {1} · TP {2}".format(
                         *(fmt_p(P.get(k), PAIRS[pair]['dec']) if P.get(k) is not None else "—" for k in ("entry", "sl", "tp"))))
@@ -2318,6 +2361,7 @@ def main():
         Чатын үүрэг (эзэмшигч группт /swing, /day, /scalp, /all, /off гэж тохируулна): тохируулаагүй чат scalp-аас
         бусдыг авна. swing_text: Swing чатад өөр (📅 мөргүй) хувилбар илгээх бол.
         also_scalp: Scalp чатад ч давхар илгээнэ (config-д "scalp_copy": true — алтны 15 минутын SMC day дохио)."""
+        delivered = False
         for cid in list(chats):
             role = roles.get(cid)
             if role == "off" or (role == "day" and kind == "swing") or (role == "swing" and kind == "day"):
@@ -2328,9 +2372,12 @@ def main():
             ok = try_send_photo(token, cid, photo, t) if photo else None
             if ok is None:
                 ok = try_send(token, cid, t)
-            if not ok:
+            if ok:
+                delivered = True
+            else:
                 chats.remove(cid)  # ботыг блоклосон эсвэл группээс хасагдсан
                 print("Хүлээн авагч хасагдлаа:", cid)
+        return delivered
 
     if not state.get("smc_announced"):
         send("🧠 SMC санаа нэмэгдлээ.\nОдоогоос 📊 EMA дохио ба 🧠 SMC санаа тус тусдаа ирнэ. "
@@ -2799,8 +2846,10 @@ def main():
                              close_time=out.get("close_time"))
                 rec["status"] = out["status"]
                 print(f"  → VA 80% позиц хаагдлаа ({out['status']}, {r:+.2f}R)")
-        P = stamp_basis(va80_signal(hb, qb, now_ms), qb)
+        P = stamp_basis(va80_signal(hb, qb, now_ms, early_delta=w.get("va80_early_delta") and market_open(now_ms)), qb)
         print(f"{key}: 🧪 VA 80% {('BUY' if P['dir'] == 1 else 'SELL') + ' ' + fmt_time(P['time']) if P else 'дохио алга'}")
+        if P and rec and rec.get("sent") and va80_session(rec["time"]) == va80_session(P["time"]):
+            return  # The first published setup owns the session, even after SL/TP.
         if P and (not rec or rec.get("time") != P["time"]) and not (rec and rec.get("status") == "open"):
             P.update(va80_outcome(qb, P, now_ms))
             P["sent"] = False
@@ -2813,12 +2862,17 @@ def main():
                 ds = (day_key(closed[-1], 900000)) * 86400000 - 2 * 3600000
                 png = render_chart(closed, 900000, chart_title(w, "VA 80%", P["dir"]), P, "vp",
                                    {"va": P["va"], "day_start": ds, "dec": PAIRS[w["pair"]]["dec"]}, n_before=40)
-                send(va80_message(w["pair"], w["tf"], P, closed[-1]["c"]) + flow_line('va80', key, P), "scalp", photo=png)
+                sent = send(va80_message(w["pair"], w["tf"], P, closed[-1]["c"]) + flow_line('va80', key, P),
+                            "scalp", photo=png)
+                if "early_delta" in P and not sent:
+                    return
                 P["sent"] = True
                 feed_put(state, "va", key, P, "open", "market", "scalp", now_ms)
                 print("  → 🧪 VA 80% дохио илгээлээ")
             vs[key] = {k: P.get(k) for k in ("time", "dir", "entry", "sl", "tp", "end", "status", "sent")}
             vs[key].update({k: P[k] for k in BASIS_KEYS if k in P})
+            if "early_delta" in P:
+                vs[key]["early_delta"] = P["early_delta"]
 
     def track_dtc(key, w, bars, now_ms, ct=False):
         bucket = "dtc_ct" if ct else "dtc"
@@ -3079,9 +3133,15 @@ def main():
                 hb = profile_bars("1h")
                 if method == "va80":
                     bars = profile_bars("15m")
-                    P = va80_signal(hb, bars, now_ms)
-                    if P:
-                        P.update(va80_outcome(bars, P, now_ms))
+                    prior = state.get("va", {}).get(f"{pair}|{tf}")
+                    closed = [b for b in bars if b["ct"] < now_ms]
+                    if prior and prior.get("sent") and (prior.get("status") == "open" or (
+                            closed and va80_session(prior["time"]) == day_key(closed[-1], VA80_STEP_MS))):
+                        P = dict(prior)
+                    else:
+                        P = va80_signal(hb, bars, now_ms)
+                    if P and P["status"] == "open":
+                        P.update(va80_outcome(rebase(bars, P), P, now_ms))
                 else:
                     bars = hb
                     P = state.get("vp", {}).get(f"{pair}|{tf}")

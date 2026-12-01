@@ -24,7 +24,8 @@
       ],
       "day": true,
       "scalp_copy": true,
-      "va80": true
+      "va80": true,
+      "va80_early_delta": true
     },
     {
       "pair": "XAUUSD",
