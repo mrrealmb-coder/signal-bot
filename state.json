@@ -260,7 +260,7 @@
       "pair": "XAUUSD",
       "px": null,
       "sl": 3615.36,
-      "status": "open",
+      "status": "done",
       "tf": "15m",
       "time": 1796148900000
     },
@@ -558,8 +558,10 @@
       },
       {
         "chat": "day",
+        "close_time": 1796155200000,
         "dir": "SELL",
         "entry": 3606.37,
+        "exit": 3615.36,
         "expires": 1796170500000,
         "id": "smc|XAUUSD|15m|1796148900000",
         "lots": 0.04,
@@ -567,12 +569,13 @@
         "name": "🧠 SMC",
         "order": "limit",
         "pair": "XAUUSD",
+        "r": -1.0,
         "signal_time": 1796148900000,
         "sl": 3615.36,
-        "status": "filled",
+        "status": "sl",
         "tf": "15m",
         "tp": 3588.39,
-        "updated": 1796150526356
+        "updated": 1796154786702
       }
     ],
     "v": 1
@@ -1292,6 +1295,32 @@
       "r": 0.54,
       "sl": 3676.86,
       "t": 1796131272190
+    },
+    {
+      "dir": "SELL",
+      "entry": 3606.37,
+      "exit": 3615.36,
+      "how": "SL",
+      "k": "XAUUSD|15m",
+      "m": "smc",
+      "open": 1796148900000,
+      "pips": -89.9,
+      "r": -1.0,
+      "sl": 3615.36,
+      "t": 1796154793121
+    },
+    {
+      "dir": "SELL",
+      "entry": 3606.37,
+      "exit": 3615.36,
+      "how": "SL",
+      "k": "XAUUSD|15m",
+      "m": "smc_d",
+      "open": 1796148900000,
+      "pips": -89.9,
+      "r": -1.0,
+      "sl": 3615.36,
+      "t": 1796154793121
     }
   ],
   "ledger": [
@@ -1732,6 +1761,18 @@
       "m": "amd_t",
       "r": 0.54,
       "t": 1796131272190
+    },
+    {
+      "k": "XAUUSD|15m",
+      "m": "smc",
+      "r": -1.0,
+      "t": 1796154793121
+    },
+    {
+      "k": "XAUUSD|15m",
+      "m": "smc_d",
+      "r": -1.0,
+      "t": 1796154793121
     }
   ],
   "ledger_start": 1793195530901,
@@ -1837,7 +1878,7 @@
         "_basis": -3.7,
         "_frozen_version": 1,
         "_source": "binance:XAUTUSDT",
-        "close_time": null,
+        "close_time": 1796155200000,
         "ct": false,
         "dir": -1,
         "entry": 3606.37,
@@ -1859,13 +1900,13 @@
         "ob_time": 1796145300000,
         "sl": 3615.36,
         "sma": true,
-        "status": "filled",
+        "status": "sl",
         "test": false,
         "time": 1796148900000,
         "tp": 3588.39
       },
       "sent": true,
-      "status": "filled",
+      "status": "sl",
       "time": 1796148900000
     },
     "XAUUSD|1h": {
