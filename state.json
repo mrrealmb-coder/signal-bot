@@ -260,7 +260,7 @@
       "pair": "XAUUSD",
       "px": null,
       "sl": 3615.36,
-      "status": "pending",
+      "status": "open",
       "tf": "15m",
       "time": 1796148900000
     },
@@ -569,10 +569,10 @@
         "pair": "XAUUSD",
         "signal_time": 1796148900000,
         "sl": 3615.36,
-        "status": "pending",
+        "status": "filled",
         "tf": "15m",
         "tp": 3588.39,
-        "updated": 1796148906473
+        "updated": 1796150526356
       }
     ],
     "v": 1
@@ -1842,7 +1842,7 @@
         "dir": -1,
         "entry": 3606.37,
         "expires": 1796170500000,
-        "fill_time": null,
+        "fill_time": 1796149800000,
         "fvg": [
           3602.5899999999997,
           3603.22
@@ -1859,13 +1859,13 @@
         "ob_time": 1796145300000,
         "sl": 3615.36,
         "sma": true,
-        "status": "pending",
+        "status": "filled",
         "test": false,
         "time": 1796148900000,
         "tp": 3588.39
       },
       "sent": true,
-      "status": "pending",
+      "status": "filled",
       "time": 1796148900000
     },
     "XAUUSD|1h": {
