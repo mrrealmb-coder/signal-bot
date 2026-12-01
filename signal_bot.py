@@ -1388,20 +1388,27 @@ def sync_chats(token, state):
         print("Шинэ хүсэлт:", name)
 
 
-def try_send(token, chat_id, text):
+def try_send(token, chat_id, text, *, require_ack=False):
+    """With require_ack, None means Telegram did not confirm delivery."""
     try:
-        tg(token, "sendMessage", chat_id=chat_id, text=text, disable_web_page_preview="true")
+        response = tg(token, "sendMessage", chat_id=chat_id, text=text, disable_web_page_preview="true")
+        if require_ack:
+            return True if response.get("ok") is True else None
         return True
     except urllib.error.HTTPError as e:
         print("Илгээж чадсангүй", chat_id, e.code)
+        if require_ack and e.code not in (400, 403):
+            return None
         return e.code not in (400, 403)
     except Exception as e:  # noqa: BLE001
-        print("Илгээж чадсангүй", chat_id, e)
-        return True
+        print("Илгээж чадсангүй", chat_id, type(e).__name__ if require_ack else e)
+        return None if require_ack else True
 
 
-def try_send_photo(token, chat_id, png, caption):
+def try_send_photo(token, chat_id, png, caption, *, require_ack=False):
     """Зурагтай мэдэгдэл (multipart). Тайлбар 1024 тэмдэгтээс урт бол зургийг богино тайлбартай, текстийг тусад нь."""
+    if require_ack and len(caption) > 1024:
+        return try_send(token, chat_id, caption, require_ack=True)
     short = caption if len(caption) <= 1024 else caption.split("\n")[0]
     boundary = "----signalbot" + str(int(time.time() * 1000))
     parts = []
@@ -1414,12 +1421,18 @@ def try_send_photo(token, chat_id, png, caption):
                                  headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
     try:
         with urllib.request.urlopen(req, timeout=30) as res:
-            res.read()
+            body = res.read()
+        if require_ack:
+            return True if json.loads(body).get("ok") is True else None
     except urllib.error.HTTPError as e:
         print("Зураг илгээж чадсангүй", chat_id, e.code)
+        if require_ack:
+            if e.code == 400:  # Telegram explicitly rejected the photo, so a text fallback is safe.
+                return try_send(token, chat_id, caption, require_ack=True)
+            return False if e.code == 403 else None
         return None if e.code == 400 else e.code != 403   # 400 → текстээр илгээнэ
     except Exception as e:  # noqa: BLE001
-        print("Зураг илгээж чадсангүй", chat_id, e)
+        print("Зураг илгээж чадсангүй", chat_id, type(e).__name__ if require_ack else e)
         return None
     if short != caption:
         return try_send(token, chat_id, caption)
@@ -2355,13 +2368,14 @@ def main():
 
     roles = state.setdefault("chat_roles", {})
 
-    def send(text, kind="all", swing_text=None, photo=None, also_scalp=False):
+    def send(text, kind="all", swing_text=None, photo=None, also_scalp=False, require_ack=False):
         """kind: "all" = бүх чат, "swing" = Day чатад илгээхгүй, "day" = Swing чатад илгээхгүй,
         "scalp" = зөвхөн ⚡ Scalp чатад (Scalp чат өөр юу ч авахгүй; 7 хоногийн тайланг тусад нь илгээнэ).
         Чатын үүрэг (эзэмшигч группт /swing, /day, /scalp, /all, /off гэж тохируулна): тохируулаагүй чат scalp-аас
         бусдыг авна. swing_text: Swing чатад өөр (📅 мөргүй) хувилбар илгээх бол.
         also_scalp: Scalp чатад ч давхар илгээнэ (config-д "scalp_copy": true — алтны 15 минутын SMC day дохио)."""
         delivered = False
+        delivery_options = {"require_ack": True} if require_ack else {}
         for cid in list(chats):
             role = roles.get(cid)
             if role == "off" or (role == "day" and kind == "swing") or (role == "swing" and kind == "day"):
@@ -2369,12 +2383,13 @@ def main():
             if (kind == "scalp") != (role == "scalp") and not (also_scalp and role == "scalp"):
                 continue
             t = swing_text if (role == "swing" and swing_text) else text
-            ok = try_send_photo(token, cid, photo, t) if photo else None
-            if ok is None:
+            ok = (try_send_photo(token, cid, photo, t, **delivery_options)
+                  if photo else try_send(token, cid, t, **delivery_options))
+            if photo and ok is None and not require_ack:
                 ok = try_send(token, cid, t)
             if ok:
                 delivered = True
-            else:
+            elif ok is False:
                 chats.remove(cid)  # ботыг блоклосон эсвэл группээс хасагдсан
                 print("Хүлээн авагч хасагдлаа:", cid)
         return delivered
@@ -2863,7 +2878,7 @@ def main():
                 png = render_chart(closed, 900000, chart_title(w, "VA 80%", P["dir"]), P, "vp",
                                    {"va": P["va"], "day_start": ds, "dec": PAIRS[w["pair"]]["dec"]}, n_before=40)
                 sent = send(va80_message(w["pair"], w["tf"], P, closed[-1]["c"]) + flow_line('va80', key, P),
-                            "scalp", photo=png)
+                            "scalp", photo=png, require_ack="early_delta" in P)
                 if "early_delta" in P and not sent:
                     return
                 P["sent"] = True

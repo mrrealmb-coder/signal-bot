@@ -1,9 +1,11 @@
 import copy
+import io
 import tempfile
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import signal_bot as bot
 
@@ -81,6 +83,22 @@ class VA80DeltaTests(unittest.TestCase):
             bar = bot.fetch_binance("PAXGUSDT", "15m")[0]
         self.assertEqual(bar["c"], 98)
         self.assertEqual(bot.va80_delta(bar), 4)
+
+    def test_early_photo_needs_an_ack_and_only_definite_bad_photo_falls_back(self):
+        for response in (HTTPError("https://example.test", 429, "", {}, None), TimeoutError(),
+                         io.BytesIO(b'{"ok":false}')):
+            with self.subTest(response=type(response).__name__):
+                options = {"side_effect": response} if isinstance(response, Exception) else {"return_value": response}
+                with patch.object(bot.urllib.request, "urlopen", **options), patch.object(bot, "try_send") as text:
+                    self.assertIsNone(bot.try_send_photo("test", "scalp", b"png", "caption", require_ack=True))
+                    text.assert_not_called()
+        with patch.object(bot.urllib.request, "urlopen", return_value=io.BytesIO(b'{"ok":true}')):
+            self.assertIs(bot.try_send_photo("test", "scalp", b"png", "caption", require_ack=True), True)
+        bad_photo = HTTPError("https://example.test", 400, "", {}, None)
+        with patch.object(bot.urllib.request, "urlopen", side_effect=bad_photo):
+            with patch.object(bot, "tg", return_value={"ok": False}) as text:
+                self.assertIsNone(bot.try_send_photo("test", "scalp", b"png", "caption", require_ack=True))
+                self.assertEqual(text.call_args.kwargs["text"], "caption")
 
     def test_live_poll_keeps_published_entry_after_a_stop_and_reports_it(self):
         self.now = FIRST + MINUTE
