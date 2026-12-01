@@ -37,6 +37,19 @@
       "verdict": "allow",
       "version": "xau-auction-v1"
     },
+    "dtc|XAUUSD|15m|1796142600000|-1": {
+      "cut": 1796142600000,
+      "entry": 3602.99,
+      "high": 3601.06,
+      "low": 3597.44,
+      "pattern": "neutral",
+      "side": 0,
+      "sl": 3652.08,
+      "source": "PAXGUSDT",
+      "tp": 3504.8099999999995,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
+    },
     "smc|XAUUSD|15m|1795089600000|-1": {
       "cut": 1795089600000,
       "entry": 3734.07,
@@ -242,15 +255,15 @@
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
-      "_basis": -3.36,
+      "_basis": -3.66,
       "_source": "binance:XAUTUSDT",
       "dir": -1,
-      "entry": 3605.6400000000003,
-      "sent": null,
-      "sl": 3629.34,
-      "status": "skipped",
-      "time": 1795509000000,
-      "tp": 3558.2400000000007
+      "entry": 3602.99,
+      "sent": true,
+      "sl": 3652.08,
+      "status": "open",
+      "time": 1796142600000,
+      "tp": 3504.8099999999995
     }
   },
   "dtc_announced": true,
@@ -1920,7 +1933,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796142000000,
+    "checked_close": 1796142600000,
     "last_setup": 1796045400000,
     "records": [
       {
