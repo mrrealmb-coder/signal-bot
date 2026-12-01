@@ -186,15 +186,15 @@
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
-      "_basis": -5.49,
+      "_basis": -6.1,
       "_source": "binance:XAUTUSDT",
       "dir": -1,
-      "entry": 3617.74,
+      "entry": 3619.97,
       "sent": null,
-      "sl": 3629.0899999999997,
+      "sl": 3629.7,
       "status": "skipped",
-      "time": 1795510800000,
-      "tp": 3595.04
+      "time": 1795511700000,
+      "tp": 3600.5099999999998
     }
   },
   "dtc_announced": true,
