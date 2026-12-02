@@ -244,6 +244,19 @@
       "tp": 3510.8066077481853,
       "verdict": "allow",
       "version": "xau-auction-v1"
+    },
+    "vp|XAUUSD|1h|1796173200000|-1": {
+      "cut": 1796173200000,
+      "entry": 3587.65,
+      "high": 3586.14,
+      "low": 3582.29,
+      "pattern": "neutral",
+      "side": 0,
+      "sl": 3613.4303733202964,
+      "source": "PAXGUSDT",
+      "tp": 3510.3088800391115,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
     }
   },
   "chat_ids": [
@@ -278,20 +291,20 @@
       "time": 1796148900000
     },
     "vp|XAUUSD|1h": {
-      "_basis": -5.8,
+      "_basis": -3.54,
       "_source": "binance:PAXGUSDT",
       "copy": false,
-      "cut": 1796161500000,
+      "cut": 1796247900000,
       "dir": -1,
-      "entry": 3591.6800000000003,
+      "entry": 3587.65,
       "kind": "day",
       "led": "vp_d",
       "pair": "XAUUSD",
       "px": "PAXGUSDT",
-      "sl": 3618.637797417272,
-      "status": "done",
+      "sl": 3613.4303733202964,
+      "status": "open",
       "tf": "1h",
-      "time": 1796090400000
+      "time": 1796173200000
     }
   },
   "day_announced": true,
@@ -611,6 +624,24 @@
         "tf": "15m",
         "tp": 3650.0,
         "updated": 1796171706489
+      },
+      {
+        "chat": "day",
+        "dir": "SELL",
+        "entry": 3587.65,
+        "expires": null,
+        "id": "vp|XAUUSD|1h|1796173200000",
+        "lots": 0.01,
+        "method": "vp",
+        "name": "📦 VP",
+        "order": "market",
+        "pair": "XAUUSD",
+        "signal_time": 1796173200000,
+        "sl": 3613.43,
+        "status": "open",
+        "tf": "1h",
+        "tp": 3510.31,
+        "updated": 1796173206056
       }
     ],
     "v": 1
@@ -2126,15 +2157,15 @@
       "tp": 103.7377539190972
     },
     "XAUUSD|1h": {
-      "_basis": -5.8,
+      "_basis": -3.54,
       "_source": "binance:PAXGUSDT",
       "dir": -1,
-      "entry": 3591.6800000000003,
+      "entry": 3587.65,
       "sent": true,
-      "sl": 3618.637797417272,
-      "status": "sl",
-      "time": 1796090400000,
-      "tp": 3510.8066077481853
+      "sl": 3613.4303733202964,
+      "status": "open",
+      "time": 1796173200000,
+      "tp": 3510.3088800391115
     }
   },
   "vp_announced": true,
