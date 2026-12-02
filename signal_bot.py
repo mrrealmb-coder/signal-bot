@@ -28,6 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from movement_watch import run_watch, active_recipients
 from entry_live import run_entry
 from smc_m10_data import TEN as M10_MS, fetch_closed_xaut_m10
@@ -1142,12 +1143,77 @@ def smc_retest_outcome(plan, minute_bars, now_ms):
 
 
 def va80_delta(bar):
-    """Signed PAXG volume from the same Binance spot kline, in base units."""
+    """Signed taker volume from this Binance spot kline, in base units."""
     try:
         buy, total = float(bar.get("_taker_buy")), float(bar.get("v"))
     except (TypeError, ValueError):
         return 0.0
     return round(2 * buy - total, 8) if 0 <= buy <= total and math.isfinite(total) else 0.0
+
+
+def scalp_entry_bound(plan):
+    """Last gold price that leaves 1.5R before costs, rounded towards the safe side."""
+    stop, target = (Decimal(str(plan[key])) for key in ("sl", "tp"))
+    limit = (2 * target + 3 * stop) / 5
+    rounding = ROUND_FLOOR if plan["dir"] == 1 else ROUND_CEILING
+    return float(limit.quantize(Decimal("0.01"), rounding=rounding))
+
+
+def scalp_bound_line(plan):
+    label = "BUY дээд үнэ" if plan["dir"] == 1 else "SELL доод үнэ"
+    bound = scalp_entry_bound(plan)
+    line = f"{label} {bound:,.2f} · 1.5R хязгаар (зардлын өмнө)"
+    if plan["dir"] * (plan["entry"] - bound) > 0:
+        remaining = (plan["tp"] - plan["entry"]) / (plan["entry"] - plan["sl"])
+        line += f"\nЖишиг Entry хязгаараас давсан · {remaining:.2f}R үлдсэн."
+    return line
+
+
+def flow_continuation_plan(bars, now_ms):
+    """14 prior ranges, an impulse, three inside minutes, a signed breakout and a live quote."""
+    if len(bars) < 20:
+        return None
+    window = bars[-20:]
+    prior, impulse, pause, breakout, quote = window[:14], window[14], window[15:18], window[18], window[19]
+    trigger = breakout["ct"] + 1
+    snapshot = quote.get("_snapshot_at", 0)
+    if not (trigger <= snapshot <= now_ms < trigger + RETEST_MINUTE and now_ms - snapshot <= 15_000):
+        return None
+    basis = quote.get("_basis")
+    if not isinstance(basis, (int, float)) or not math.isfinite(basis):
+        return None
+    for index, b in enumerate(window):
+        close = trigger + (index - 18) * RETEST_MINUTE
+        if (b["ct"] + 1 != close or b.get("_source") != RETEST_SOURCE or b.get("_basis") != basis
+                or (index < 19 and b.get("_snapshot_at", 0) < close)
+                or not all(math.isfinite(b[k]) for k in ("o", "h", "l", "c"))
+                or not b["l"] <= min(b["o"], b["c"]) <= max(b["o"], b["c"]) <= b["h"]):
+            return None
+    body = impulse["c"] - impulse["o"]
+    if not body or abs(body) < sum(b["h"] - b["l"] for b in prior) / len(prior):
+        return None
+    low, high = min(b["l"] for b in pause), max(b["h"] for b in pause)
+    if low < impulse["l"] or high > impulse["h"] or low >= high:
+        return None
+    direction = 1 if body > 0 else -1
+    edge = high if direction == 1 else low
+    delta = va80_delta(breakout)
+    if direction * (breakout["c"] - edge) <= 0 or direction * delta <= 0:
+        return None
+    stop = round(low - .01 if direction == 1 else high + .01, 2)
+    target = round(breakout["c"] + 2 * (breakout["c"] - stop), 2)
+    lower, upper = sorted((stop, target))
+    entry = round(quote["c"], 2)
+    if not (lower < quote["l"] <= quote["h"] < upper and lower < entry < upper):
+        return None
+    end = trigger + 60 * RETEST_MINUTE
+    end = min(end, day_cut(trigger) or end)
+    if not market_open(now_ms) or not market_open(end - 1):
+        return None
+    plan = stamp_basis({"dir": direction, "time": trigger, "fill_time": trigger, "observed_at": snapshot,
+                        "status": "open", "entry": entry, "sl": stop, "tp": target, "end": end,
+                        "delta": delta, "range_low": low, "range_high": high}, [quote])
+    return plan if direction * (entry - scalp_entry_bound(plan)) <= 0 else None
 
 
 def va80_session(signal_time):
@@ -2026,7 +2092,7 @@ METHOD_NAMES = {"ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "�
                 "dtc_ct": "⚠️ DTC эсрэг", "st_t": "🧪 Supertrend", "smc_t": "🧪 SMC",
                 "smc_d": "📅 SMC day", "vp_d": "📅 VP day", "st_d": "📅 Supertrend day", "amd_s": "⚡ AMD scalp",
                 "smc_s": "🧪 SMC scalp", "va_t": "🧪 VA 80%", "amd_t": "🧪 AMD shadow",
-                "smc_retest_t": "🧪 SMC M5 ретест"}
+                "smc_retest_t": "🧪 SMC M5 ретест", "flow_continuation_t": "🧪 M1 үргэлжлэл"}
 # "_t" төгсгөлтэй арга = 🧪 туршилтын хослол (config-д "test": true), "_s" = ⚡ Scalp. Тайланд тусад нь тоолно.
 
 
@@ -2313,7 +2379,7 @@ def entry_status(slot, now_ms):
 def update_text(config, state, now_ms, inspect):
     """Хүсэлт гарсан үеийн өгөгдлөөр төлөвийг тайлбарлана; дохио илгээх/төлөв солихгүй."""
     names = {"smc": "🧠 SMC", "smc_retest": "🧪 SMC M5 ретест", "vp": "📦 Volume Profile", "amd": "⚡ AMD", "va80": "🧪 VA 80%",
-             "ema": "📊 EMA", "st": "📈 Supertrend", "dtc": "🧪 DTC"}
+             "ema": "📊 EMA", "st": "📈 Supertrend", "dtc": "🧪 DTC", "flow_continuation": "🧪 M1 үргэлжлэл"}
     labels = {"pending": "⏳ Limit хүлээгдэж байна", "filled": "🟢 Limit хүрсэн (тооцоолсон)",
               "open": "🟢 Дохио нээлттэй (тооцоолсон)", "tp": "өмнөх дохио TP хүрсэн",
               "sl": "өмнөх дохио SL хүрсэн", "expired": "өмнөх Limit-ийн хугацаа дууссан",
@@ -2371,6 +2437,8 @@ def update_text(config, state, now_ms, inspect):
                 if status in ("open", "filled", "pending"):
                     out.append("• Entry {0} · SL {1} · TP {2}".format(
                         *(fmt_p(P.get(k), PAIRS[pair]['dec']) if P.get(k) is not None else "—" for k in ("entry", "sl", "tp"))))
+                    if method in ("smc_retest", "flow_continuation"):
+                        out.append("• " + scalp_bound_line(P))
                 else:
                     out.append("• Одоогоор шинэ идэвхтэй дохио алга.")
             except Exception as e:  # noqa: BLE001
@@ -3092,24 +3160,53 @@ def main():
                 cache[(pair, tf)] = fetch_bars(pair, tf, td_key)
         return cache[(pair, tf)]
 
+    def settle_scalp(current, bars, now_ms, method, ledger_key):
+        outcome = smc_retest_outcome(current, bars, now_ms)
+        if not outcome:
+            return False
+        current.update(outcome)
+        status = outcome["status"]
+        label = METHOD_NAMES[method]
+        if status == "data_gap":
+            message = f"{label} · Үнийн өгөгдөл тасарсан тул хаалтын үр дүн тодорхойгүй."
+        else:
+            px = outcome["exit"]
+            r = current["dir"] * (px - current["entry"]) / abs(current["entry"] - current["sl"])
+            record(state, method, ledger_key, r, current, px, status)
+            reason = {"sl": "SL", "tp": "TP", "time": "Хугацааны хаалт"}[status]
+            message = (f"{label} · {reason} · {fmt_time(outcome['close_time'])}\n"
+                       f"Хаалтын үнэ {px:,.2f} · {r:+.2f}R (ботын тооцоо, зардлын өмнө)")
+        save_state(state)
+        send(message, "scalp")
+        return True
+
+    def track_flow_continuation(key, w, bars):
+        positions = state.setdefault("flow_continuation", {})
+        current = positions.get(key, {})
+        now = int(time.time() * 1000)
+        if current.get("status") == "open" and not settle_scalp(current, bars, now, "flow_continuation_t", key):
+            return
+        if not w.get("flow_continuation"):
+            return
+        plan = flow_continuation_plan(bars, int(time.time() * 1000))
+        if not plan or current.get("time", 0) >= plan["time"]:
+            return
+        side = "BUY" if plan["dir"] == 1 else "SELL"
+        message = (f"🧪 M1 үргэлжлэл · {side} · Алт · {fmt_time(plan['time'])} (УБ)\n"
+                   f"3 лааны хүрээ {plan['range_low']:,.2f}–{plan['range_high']:,.2f} · XAUT Delta {plan['delta']:+.4f}\n"
+                   f"Entry {plan['entry']:,.2f} · SL {plan['sl']:,.2f} · TP {plan['tp']:,.2f}\n"
+                   f"{scalp_bound_line(plan)}\n"
+                   f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ) · XAUTUSDT жишиг үнэ")
+        if send(message, "scalp", require_ack=True):
+            positions[key] = plan
+            save_state(state)
+
     def track_smc_retest(key, w, m15, now_ms):
         positions = state.setdefault("smc_retest", {})
         current = positions.get(key, {})
-        if current.get("status") == "open":
-            outcome = smc_retest_outcome(current, get_bars("XAUUSD", "1m"), now_ms)
-            if not outcome:
-                return
-            current.update(outcome)
-            status = outcome["status"]
-            if status == "data_gap":
-                send("🧪 SMC M5 ретест · Үнийн өгөгдөл тасарсан тул хаалтын үр дүн тодорхойгүй.", "scalp")
-            else:
-                px = outcome["exit"]
-                r = current["dir"] * (px - current["entry"]) / abs(current["entry"] - current["sl"])
-                record(state, "smc_retest_t", "XAUUSD|5m", r, current, px, status)
-                reason = {"sl": "SL", "tp": "TP", "time": "Хугацааны хаалт"}[status]
-                send(f"🧪 SMC M5 ретест · {reason} · {fmt_time(outcome['close_time'])}\n"
-                     f"Хаалтын үнэ {px:,.2f} · {r:+.2f}R (ботын тооцоо, зардлын өмнө)", "scalp")
+        if current.get("status") == "open" and not settle_scalp(
+                current, get_bars("XAUUSD", "1m"), now_ms, "smc_retest_t", "XAUUSD|5m"):
+            return
         if not w.get("smc_retest") or not market_open(now_ms):
             return
         m5 = get_bars("XAUUSD", "5m")
@@ -3129,10 +3226,12 @@ def main():
                    f"Алт · M15 BOS {fmt_time(plan['bos_time'])} · түвшин {plan['level']:,.2f}\n"
                    f"M5 буцаалтаа баталсан · {fmt_time(plan['time'])}\n"
                    f"Entry {plan['entry']:,.2f} · SL {plan['sl']:,.2f} · TP {plan['tp']:,.2f}\n"
+                   f"{scalp_bound_line(plan)}\n"
                    f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ)\n"
                    "XAUTUSDT өгөгдлөөр тооцсон жишиг үнэ · H1 ба 200 өдрийн чигийн эсрэг туршилт.")
         if send(message, "scalp", require_ack=True):
             positions[key] = plan
+            save_state(state)
             print(f"SMC M5 retest: {side} {fmt_time(plan['time'])} delivered")
 
     m10_watch = next((item for item in watch if item['pair'] == 'XAUUSD' and item['tf'] == '15m'), {})
@@ -3167,6 +3266,12 @@ def main():
                 errors.append(str(e))
             print("АЛДАА", key, e)
             continue
+        if pair == "XAUUSD" and tf == "1m" and (
+                w.get("flow_continuation") or state.get("flow_continuation", {}).get(key, {}).get("status") == "open"):
+            try:
+                track_flow_continuation(key, w, bars)
+            except Exception as e:
+                print("M1 үргэлжлэл АЛДАА", type(e).__name__)
         entry_slot = state.get('entry_plans', {}).get(key, {})
         if pair == 'XAUUSD' and tf == '15m' and (w.get('entry_plan') or entry_slot.get('active') or entry_slot.get('outbox')):
             entry_slot = state.setdefault('entry_plans', {}).setdefault(key, {})
@@ -3319,8 +3424,8 @@ def main():
                     if P:
                         P = dict(P)
                         P["status"] = vp_outcome(rebase(bars, P), P, now_ms)[0]
-            elif method == "smc_retest":
-                P = state.get("smc_retest", {}).get(f"{pair}|{tf}")
+            elif method in ("smc_retest", "flow_continuation"):
+                P = state.get(method, {}).get(f"{pair}|{tf}")
             elif method == "smc":
                 htf = htf_trend_fn(get_bars(pair, w["smc_htf"]), now_ms) if w.get("smc_htf") else None
                 if w.get("smc_sma"):

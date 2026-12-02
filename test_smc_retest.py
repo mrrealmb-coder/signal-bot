@@ -110,6 +110,7 @@ class SMCRetestTests(unittest.TestCase):
             self.assertEqual(send.call_args.args[1], "scalp")
             self.assertTrue(send.call_args.kwargs["require_ack"])
             self.assertIn("Entry 102.20", send.call_args.args[2])
+            self.assertIn("BUY дээд үнэ 102.48", send.call_args.args[2])
             self.assertNotIn("feed", state)
             self.now = CLOSE + 3*MIN
             self.minute.append(bar(self.now, high=107))

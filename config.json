@@ -5,6 +5,13 @@
   "watch": [
     {
       "pair": "XAUUSD",
+      "tf": "1m",
+      "ema": false,
+      "smc": false,
+      "flow_continuation": true
+    },
+    {
+      "pair": "XAUUSD",
       "tf": "15m",
       "movement_watch": false,
       "entry_plan": false,
