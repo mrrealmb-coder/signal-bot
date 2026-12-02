@@ -1041,6 +1041,106 @@ def amd_outcome(bars, P, now_ms):
     return {}
 
 
+RETEST_MINUTE = 60_000
+RETEST_STEP = 5 * RETEST_MINUTE
+RETEST_WINDOW = 30 * RETEST_MINUTE
+RETEST_HOLD = 6 * 60 * RETEST_MINUTE
+RETEST_SOURCE = "binance:XAUTUSDT"
+
+
+def smc_retest_plan(m15, m5, h1, daily, now_ms, hours):
+    """First countertrend M15 BOS after CHoCH and a shallow, closed M5 retest."""
+    closed = [b for b in m15 if b["ct"] < now_ms]
+    if len(closed) < 60 or not h1 or not m5:
+        return None
+    if any(series[-1].get("_source") != RETEST_SOURCE for series in (m15, m5, h1)):
+        return None
+    events, _ = smc_structure(closed, len(closed) - 1)
+    if len(events) < 2:
+        return None
+    prior, event = events[-2:]
+    direction = event["dir"]
+    bos_time = closed[event["idx"]]["ct"] + 1
+    if (event["kind"] != "BOS" or prior["kind"] != "CHoCH" or prior["dir"] != direction
+            or not 0 <= now_ms - bos_time < RETEST_WINDOW + 2 * RETEST_MINUTE
+            or not smc_hours_ok(bos_time, hours)):
+        return None
+    if htf_trend_fn(h1, now_ms)(bos_time) != -direction or sma_trend_fn(daily)(bos_time) != -direction:
+        return None
+    size = atr(closed, RULES["atr"])[event["idx"]]
+    if not math.isfinite(size) or size <= 0:
+        return None
+    level = event["level"]
+    expected = bos_time + RETEST_STEP
+    for bar in m5:
+        t = bar["ct"] + 1
+        if t <= bos_time:
+            continue
+        if t > min(now_ms, bos_time + RETEST_WINDOW):
+            break
+        if t != expected or bar.get("_snapshot_at", now_ms) < t:
+            return None
+        expected += RETEST_STEP
+        close = bar["c"]
+        if direction * (close - level) <= 0:
+            return None
+        extreme = bar["l"] if direction == 1 else bar["h"]
+        if direction * (extreme - level) > 0.25 * size:
+            continue
+        if not RETEST_MINUTE <= now_ms - t < 2 * RETEST_MINUTE:
+            return None
+        stop = direction * min(direction * level, direction * extreme) - direction * 0.1 * size
+        end = bos_time + RETEST_HOLD
+        return stamp_basis({"dir": direction, "bos_time": bos_time, "level": level,
+                            "level_time": closed[event["level_idx"]]["ct"] + 1,
+                            "time": t, "fill_time": t + RETEST_MINUTE, "sl": stop,
+                            "tp": close + 2 * (close - stop), "end": min(end, day_cut(t) or end)}, [bar])
+    return None
+
+
+def smc_retest_entry(plan, minute_bars, now_ms):
+    """Reference entry at the next full M1 open, with levels frozen at confirmation."""
+    watch = [b for b in minute_bars if plan["time"] <= b["ct"] + 1 - RETEST_MINUTE <= now_ms]
+    if len(watch) != 2 or now_ms >= plan["end"]:
+        return None
+    if any(b.get("_source") != plan.get("_source") or "_basis" not in b for b in watch):
+        return None
+    confirm, latest = rebase(watch, plan)
+    if confirm["ct"] + 1 != plan["fill_time"] or latest["ct"] + 1 - RETEST_MINUTE != plan["fill_time"]:
+        return None
+    low, high = sorted((plan["sl"], plan["tp"]))
+    price = round(latest["o"], PAIRS["XAUUSD"]["dec"])
+    if (not round(low, 2) < price < round(high, 2)
+            or any(b["l"] <= low or b["h"] >= high for b in (confirm, latest))):
+        return None
+    return dict(plan, entry=price, status="open")
+
+
+def smc_retest_outcome(plan, minute_bars, now_ms):
+    expected = plan["fill_time"] + RETEST_MINUTE
+    for b in rebase(minute_bars, plan):
+        close = b["ct"] + 1
+        if close < expected:
+            continue
+        if (close != expected or close > plan["end"] or b.get("_source") != plan.get("_source")
+                or "_basis" not in b):
+            break
+        d = plan["dir"]
+        stop = b["l"] <= plan["sl"] if d == 1 else b["h"] >= plan["sl"]
+        target = b["h"] >= plan["tp"] if d == 1 else b["l"] <= plan["tp"]
+        if stop:
+            price = d * min(d * b["o"], d * plan["sl"])
+            return {"status": "sl", "exit": price, "close_time": min(now_ms, close)}
+        if target:
+            return {"status": "tp", "exit": plan["tp"], "close_time": min(now_ms, close)}
+        if close == plan["end"] and now_ms >= close and b.get("_snapshot_at", now_ms) >= close:
+            return {"status": "time", "exit": b["c"], "close_time": close}
+        expected += RETEST_MINUTE
+    if now_ms >= plan["end"] + RETEST_MINUTE:
+        return {"status": "data_gap", "close_time": plan["end"]}
+    return None
+
+
 def va80_delta(bar):
     """Signed PAXG volume from the same Binance spot kline, in base units."""
     try:
@@ -1925,7 +2025,8 @@ METHOD_NAMES = {"ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "�
                 "smc_ct": "⚠️ SMC эсрэг", "vp_ct": "⚠️ VP эсрэг", "st_ct": "⚠️ Supertrend эсрэг",
                 "dtc_ct": "⚠️ DTC эсрэг", "st_t": "🧪 Supertrend", "smc_t": "🧪 SMC",
                 "smc_d": "📅 SMC day", "vp_d": "📅 VP day", "st_d": "📅 Supertrend day", "amd_s": "⚡ AMD scalp",
-                "smc_s": "🧪 SMC scalp", "va_t": "🧪 VA 80%", "amd_t": "🧪 AMD shadow"}
+                "smc_s": "🧪 SMC scalp", "va_t": "🧪 VA 80%", "amd_t": "🧪 AMD shadow",
+                "smc_retest_t": "🧪 SMC M5 ретест"}
 # "_t" төгсгөлтэй арга = 🧪 туршилтын хослол (config-д "test": true), "_s" = ⚡ Scalp. Тайланд тусад нь тоолно.
 
 
@@ -2211,12 +2312,13 @@ def entry_status(slot, now_ms):
 
 def update_text(config, state, now_ms, inspect):
     """Хүсэлт гарсан үеийн өгөгдлөөр төлөвийг тайлбарлана; дохио илгээх/төлөв солихгүй."""
-    names = {"smc": "🧠 SMC", "vp": "📦 Volume Profile", "amd": "⚡ AMD", "va80": "🧪 VA 80%",
+    names = {"smc": "🧠 SMC", "smc_retest": "🧪 SMC M5 ретест", "vp": "📦 Volume Profile", "amd": "⚡ AMD", "va80": "🧪 VA 80%",
              "ema": "📊 EMA", "st": "📈 Supertrend", "dtc": "🧪 DTC"}
     labels = {"pending": "⏳ Limit хүлээгдэж байна", "filled": "🟢 Limit хүрсэн (тооцоолсон)",
               "open": "🟢 Дохио нээлттэй (тооцоолсон)", "tp": "өмнөх дохио TP хүрсэн",
               "sl": "өмнөх дохио SL хүрсэн", "expired": "өмнөх Limit-ийн хугацаа дууссан",
-              "skip": "SL-ийн зайн шүүлтүүрт тэнцээгүй", "time": "өмнөх дохионы хугацаа дууссан"}
+              "skip": "SL-ийн зайн шүүлтүүрт тэнцээгүй", "time": "өмнөх дохионы хугацаа дууссан",
+              "data_gap": "Үнийн өгөгдөл тасарсан тул хаалт тодорхойгүй"}
     out = [f"📍 Одоогийн төлөв · {fmt_time(now_ms)} (УБ)"]
     for w in config.get("watch", []):
         if w.get("pair") not in PAIRS or w.get("tf") not in TF:
@@ -2990,6 +3092,49 @@ def main():
                 cache[(pair, tf)] = fetch_bars(pair, tf, td_key)
         return cache[(pair, tf)]
 
+    def track_smc_retest(key, w, m15, now_ms):
+        positions = state.setdefault("smc_retest", {})
+        current = positions.get(key, {})
+        if current.get("status") == "open":
+            outcome = smc_retest_outcome(current, get_bars("XAUUSD", "1m"), now_ms)
+            if not outcome:
+                return
+            current.update(outcome)
+            status = outcome["status"]
+            if status == "data_gap":
+                send("🧪 SMC M5 ретест · Үнийн өгөгдөл тасарсан тул хаалтын үр дүн тодорхойгүй.", "scalp")
+            else:
+                px = outcome["exit"]
+                r = current["dir"] * (px - current["entry"]) / abs(current["entry"] - current["sl"])
+                record(state, "smc_retest_t", "XAUUSD|5m", r, current, px, status)
+                reason = {"sl": "SL", "tp": "TP", "time": "Хугацааны хаалт"}[status]
+                send(f"🧪 SMC M5 ретест · {reason} · {fmt_time(outcome['close_time'])}\n"
+                     f"Хаалтын үнэ {px:,.2f} · {r:+.2f}R (ботын тооцоо, зардлын өмнө)", "scalp")
+        if not w.get("smc_retest") or not market_open(now_ms):
+            return
+        m5 = get_bars("XAUUSD", "5m")
+        h1 = get_bars("XAUUSD", "1h")
+        plan = smc_retest_plan(m15, m5, h1, get_daily(), now_ms, w.get("smc_hours_utc") or (7, 21))
+        if not plan or current.get("bos_time", 0) >= plan["bos_time"]:
+            return
+        minutes = get_bars("XAUUSD", "1m")
+        now = int(time.time() * 1000)
+        if now - plan["time"] >= 2 * RETEST_MINUTE:
+            return
+        plan = smc_retest_entry(plan, minutes, now)
+        if not plan:
+            return
+        side = "BUY" if plan["dir"] == 1 else "SELL"
+        message = (f"🧪 SMC M5 ретест · {side}\n"
+                   f"Алт · M15 BOS {fmt_time(plan['bos_time'])} · түвшин {plan['level']:,.2f}\n"
+                   f"M5 буцаалтаа баталсан · {fmt_time(plan['time'])}\n"
+                   f"Entry {plan['entry']:,.2f} · SL {plan['sl']:,.2f} · TP {plan['tp']:,.2f}\n"
+                   f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ)\n"
+                   "XAUTUSDT өгөгдлөөр тооцсон жишиг үнэ · H1 ба 200 өдрийн чигийн эсрэг туршилт.")
+        if send(message, "scalp", require_ack=True):
+            positions[key] = plan
+            print(f"SMC M5 retest: {side} {fmt_time(plan['time'])} delivered")
+
     m10_watch = next((item for item in watch if item['pair'] == 'XAUUSD' and item['tf'] == '15m'), {})
     observe_m10 = m10_watch.get('smc_m10_shadow') or state.get('smc_m10_shadow', {}).get('active')
     m10_primary, m10_trend = 'unknown', None
@@ -3126,6 +3271,12 @@ def main():
                     track_smc(key, w, bars, bars[-1]["c"], now_ms, step_ms, kinds, htf, htf_tf)
             except Exception as e:  # noqa: BLE001
                 print("SMC АЛДАА", key, e)
+        if pair == "XAUUSD" and tf == "15m" and (
+                w.get("smc_retest") or state.get("smc_retest", {}).get(key, {}).get("status") == "open"):
+            try:
+                track_smc_retest(key, w, bars, now_ms)
+            except Exception as e:  # noqa: BLE001
+                print("SMC M5 ретест АЛДАА", type(e).__name__)
 
     try:
         day_sweep()
@@ -3168,6 +3319,8 @@ def main():
                     if P:
                         P = dict(P)
                         P["status"] = vp_outcome(rebase(bars, P), P, now_ms)[0]
+            elif method == "smc_retest":
+                P = state.get("smc_retest", {}).get(f"{pair}|{tf}")
             elif method == "smc":
                 htf = htf_trend_fn(get_bars(pair, w["smc_htf"]), now_ms) if w.get("smc_htf") else None
                 if w.get("smc_sma"):
