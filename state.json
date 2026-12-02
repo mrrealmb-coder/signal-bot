@@ -2105,6 +2105,7 @@
     "started_at": 1795695372597,
     "version": 1
   },
+  "smc_retest": {},
   "st": {
     "BTCUSD|15m": {
       "dir": -1,
