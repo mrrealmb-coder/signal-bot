@@ -69,7 +69,7 @@ def flush(slot, allowed, deliver, persist, clock):
 
 
 def run_entry(slot, bars, minute_bars, now_ms, recipients, deliver, persist, *,
-              atr_fn, ema_fn, market_open, basis, basis_fresh, risk_usd=30,
+              atr_fn, ema_fn, market_open, basis, basis_fresh, risk_usd=30, fixed_lots=None,
               daily_direction=None, enabled=True, clock_ms=None):
     """Send conditional setup before next minute; activate exactly at close+60s.
 
@@ -140,7 +140,7 @@ def run_entry(slot, bars, minute_bars, now_ms, recipients, deliver, persist, *,
                 # Match the research detector cooldown even if the entry plan is rejected.
                 slot['last_by_direction'][str(event['direction'])] = last_close
                 event['daily_direction'] = daily_direction
-                plan, reason = build_plan(event, aligned[-1], risk_usd)
+                plan, reason = build_plan(event, aligned[-1], risk_usd, fixed_lots=fixed_lots)
                 slot['status'] = reason
                 if slot.get('active'):
                     slot['status'] = 'blocked_active_plan'

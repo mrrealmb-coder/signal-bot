@@ -193,26 +193,26 @@ CT_NOTE = ("⚠️ 200 өдрийн чигийн эсрэг дохио. 3 жил
 
 
 
-# 💵 Эрсдэлийн хэмжээ (config: "risk_usd", анхдагч $30): алтны дохио бүрт SL-ийн зайнаас лотын хэмжээг тооцно.
-# IC Markets-ийн XAUUSD: 1 лот = 100 унц → үнэ $1 хөдлөхөд 1 лотод $100.
-RISK = {"usd": 30.0}
+# XAUUSD sizing convention: 100 oz per lot.
+DEFAULT_GOLD_LOTS = 0.01
+GOLD_LOTS = DEFAULT_GOLD_LOTS
+
+
+def lot_size(pair_key, entry, sl):
+    if pair_key == "XAUUSD" and entry is not None and sl is not None and entry != sl:
+        return GOLD_LOTS
+    return None
+
+
+def gold_lot_line(lots, entry, sl):
+    loss = lots * 100 * abs(entry - sl)
+    return f"💵 {lots:.2f} лот · SL хүрвэл ≈ −${loss:.2f} (зардлын өмнө)"
 
 
 def lot_lines(pair_key, entry, sl):
-    if pair_key != "XAUUSD" or not RISK["usd"] or entry is None or sl is None:
-        return []
-    dist = abs(entry - sl)
-    if dist <= 0:
-        return []
-    raw = RISK["usd"] / (dist * 100)
-    lots = math.floor(raw * 100 + 1e-9) / 100
-    up = math.ceil(raw * 100 - 1e-9) / 100
-    if up * dist * 100 <= 1.2 * RISK["usd"]:   # 0.01 лотын алхмаас болж эрсдэл хэт багасахгүй, ≤ 20% илүүг зөвшөөрнө
-        lots = up
-    if lots < 0.01:
-        return [f"💵 ${RISK['usd']:g} эрсдэлд SL хэт хол ({dist:.2f}$): хамгийн бага 0.01 лотоор ч алдагдал "
-                f"≈ ${dist:.0f} болно."]
-    return [f"💵 ${RISK['usd']:g} эрсдэлээр: {lots:.2f} лот (SL {dist:.2f}$ зай · SL цохивол ≈ −${lots * dist * 100:.0f})"]
+    lots = lot_size(pair_key, entry, sl)
+    return [gold_lot_line(lots, entry, sl)] if lots is not None else []
+
 
 def trend_line(d, ct=False, kind="sma"):
     t = -d if ct else d
@@ -2162,19 +2162,6 @@ def reconcile_smc_feed(state, now_ms, replaced=None):
             item.update(status="expired", updated=now_ms)
 
 
-def lot_size(pair_key, entry, sl):
-    """lot_lines()-тэй ижил дүрмээр лотын тоо (алтнаас бусад, эсвэл SL хэт хол бол None)."""
-    if pair_key != "XAUUSD" or not RISK["usd"] or entry is None or sl is None or entry == sl:
-        return None
-    dist = abs(entry - sl)
-    raw = RISK["usd"] / (dist * 100)
-    lots = math.floor(raw * 100 + 1e-9) / 100
-    up = math.ceil(raw * 100 - 1e-9) / 100
-    if up * dist * 100 <= 1.2 * RISK["usd"]:
-        lots = up
-    return lots if lots >= 0.01 else None
-
-
 def feed_put(state, method, key, P, status, order="market", chat="swing", now_ms=None, exit_px=None, close_time=None):
     """BOSFib-д зориулсан цэвэр дохионы урсгал (state["feed"]["signals"]). Зөвхөн үйл явдлын үед өөрчлөгдөнө
     (минут тутам commit үүсгэхгүйн тулд хугацааны тэмдэг зөвхөн өөрчлөлт гарах үед шинэчлэгдэнэ)."""
@@ -2185,10 +2172,13 @@ def feed_put(state, method, key, P, status, order="market", chat="swing", now_ms
     sid = f"{method}|{key}|{P['time']}"
     item = next((x for x in feed["signals"] if x["id"] == sid), None)
     if item is None:
+        lots = P.get("lots")
+        if lots is None and status in ("open", "pending"):
+            lots = lot_size(pair, P["entry"], P["sl"])
         item = {"id": sid, "method": method, "name": FEED_NAMES.get(method, method), "pair": pair, "tf": tf,
                 "dir": "BUY" if P["dir"] == 1 else "SELL", "order": order, "chat": chat,
                 "signal_time": P["time"], "entry": rnd(P["entry"]), "sl": rnd(P["sl"]), "tp": rnd(P.get("tp")),
-                "lots": lot_size(pair, P["entry"], P["sl"]), "expires": P.get("expires") or P.get("limit_time")}
+                "lots": lots, "expires": P.get("expires") or P.get("limit_time")}
         if "early_delta" in P:
             item["early_delta"] = P["early_delta"]
         feed["signals"].append(item)
@@ -2232,6 +2222,8 @@ def sync_vp_scalp(state, enabled, now_ms, deliver, persist):
             text = (f"📦 Volume Profile · {s['dir']} · Алт H1 · {fmt_time(t)} (УБ)\n"
                     f"Entry {s['entry']:,.2f} · SL {s['sl']:,.2f} · TP {s['tp']:,.2f}\n"
                     f"PAXG-аар тооцсон жишиг үнэ · Зорилт {VP['tp_r_gold']:g}R")
+            if s.get("lots") is not None:
+                text += "\n" + gold_lot_line(s["lots"], s["entry"], s["sl"])
         elif status in ("tp", "sl", "time"):
             chat_states = receipts.get(sid, {})
             if "open" not in chat_states.values():
@@ -2402,6 +2394,7 @@ def entry_status(slot, now_ms):
               'basis_stale': 'спот үнийн зөрүү хуучирсан тул шинэ дохиог түр зогсоосон',
               'late_detection': 'шинэ дохиог цагт нь илгээх цонх өнгөрсөн',
               'risk_distance': 'SL-ийн зай тохироогүй', 'minimum_lot_over_budget': 'хамгийн бага лот эрсдэлийн төсвөөс их',
+              'fixed_lot_over_budget': 'тогтмол лотын эрсдэл төсвөөс их',
               'crossed_before_publication': 'илгээхээс өмнө Entry/SL хүрсэн',
               'missing_current_quote': 'одоогийн минутын үнэ баталгаажаагүй', 'disabled': 'унтраалттай'}
     plan = slot.get('active')
@@ -2428,6 +2421,8 @@ def update_text(config, state, now_ms, inspect):
               "skip": "SL-ийн зайн шүүлтүүрт тэнцээгүй", "time": "өмнөх дохионы хугацаа дууссан",
               "data_gap": "Үнийн өгөгдөл тасарсан тул хаалт тодорхойгүй"}
     out = [f"📍 Одоогийн төлөв · {fmt_time(now_ms)} (УБ)"]
+    if "gold_lots" in state:
+        out.append(f"Алтны шинэ дохионы хэмжээ · {state['gold_lots']:.2f} лот")
     for w in config.get("watch", []):
         if w.get("pair") not in PAIRS or w.get("tf") not in TF:
             continue
@@ -2545,6 +2540,7 @@ def observe_m10_shadow(journal, watch, primary, trend, poll_ms, basis_record, fi
 
 
 def main():
+    global GOLD_LOTS
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
     td_key = os.environ.get("TWELVEDATA_KEY", "").strip()
     if not token:
@@ -2570,7 +2566,11 @@ def main():
         return 1
 
     watch = [w for w in config.get("watch", []) if w.get("pair") in PAIRS and w.get("tf") in TF]
-    RISK["usd"] = float(config.get("risk_usd", 30) or 0)
+    GOLD_LOTS = config.get("gold_lots", DEFAULT_GOLD_LOTS)
+    if (type(GOLD_LOTS) not in (int, float) or not math.isfinite(GOLD_LOTS)
+            or GOLD_LOTS < 0.01 or round(GOLD_LOTS, 2) != GOLD_LOTS):
+        raise ValueError("gold_lots must be positive in steps of 0.01")
+    state["gold_lots"] = GOLD_LOTS
 
     if not state.get("started"):
         names = ", ".join(f"{PAIRS[w['pair']]['name']} ({TF[w['tf']][4]})" for w in watch)
@@ -3237,9 +3237,11 @@ def main():
         message = (f"🧪 M1 үргэлжлэл · {side} · Алт · {fmt_time(plan['time'])} (УБ)\n"
                    f"3 лааны хүрээ {plan['range_low']:,.2f}–{plan['range_high']:,.2f} · XAUT Delta {plan['delta']:+.4f}\n"
                    f"Entry {plan['entry']:,.2f} · SL {plan['sl']:,.2f} · TP {plan['tp']:,.2f}\n"
+                   f"{gold_lot_line(GOLD_LOTS, plan['entry'], plan['sl'])}\n"
                    f"{scalp_bound_line(plan)}\n"
                    f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ) · XAUTUSDT жишиг үнэ")
         if send(message, "scalp", require_ack=True):
+            plan["lots"] = GOLD_LOTS
             positions[key] = plan
             save_state(state)
 
@@ -3268,10 +3270,12 @@ def main():
                    f"Алт · M15 BOS {fmt_time(plan['bos_time'])} · түвшин {plan['level']:,.2f}\n"
                    f"M5 буцаалтаа баталсан · {fmt_time(plan['time'])}\n"
                    f"Entry {plan['entry']:,.2f} · SL {plan['sl']:,.2f} · TP {plan['tp']:,.2f}\n"
+                   f"{gold_lot_line(GOLD_LOTS, plan['entry'], plan['sl'])}\n"
                    f"{scalp_bound_line(plan)}\n"
                    f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ)\n"
                    "XAUTUSDT өгөгдлөөр тооцсон жишиг үнэ · H1 ба 200 өдрийн чигийн эсрэг туршилт.")
         if send(message, "scalp", require_ack=True):
+            plan["lots"] = GOLD_LOTS
             positions[key] = plan
             save_state(state)
             print(f"SMC M5 retest: {side} {fmt_time(plan['time'])} delivered")
@@ -3333,7 +3337,7 @@ def main():
                                    lambda: save_state(state), atr_fn=atr, ema_fn=ema, market_open=market_open,
                                    basis=BASIS.get('XAUTUSDT', 0),
                                    basis_fresh=('XAUTUSDT' in basis_record and 0 <= minute - basis_record.get('minute', -100000) <= 15),
-                                   risk_usd=RISK['usd'], daily_direction=daily_direction,
+                                   fixed_lots=GOLD_LOTS, daily_direction=daily_direction,
                                    enabled=bool(w.get('entry_plan')), clock_ms=lambda: int(time.time() * 1000))
                 print(f"Entry {key}: {status} · bar={entry_slot.get('watermark')} · active={bool(entry_slot.get('active'))}")
             except Exception as e:

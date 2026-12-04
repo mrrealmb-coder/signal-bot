@@ -109,6 +109,8 @@ class SMCRetestTests(unittest.TestCase):
             send.assert_called_once()
             self.assertEqual(send.call_args.args[1], "scalp")
             self.assertTrue(send.call_args.kwargs["require_ack"])
+            self.assertIn("0.01 лот", send.call_args.args[2])
+            self.assertEqual(state["smc_retest"][KEY]["lots"], 0.01)
             self.assertIn("Entry 102.20", send.call_args.args[2])
             self.assertIn("BUY дээд үнэ 102.48", send.call_args.args[2])
             self.assertNotIn("feed", state)

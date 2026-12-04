@@ -21,6 +21,22 @@ class VPScalpTests(unittest.TestCase):
     def sync(self, now, deliver, enabled=True):
         bot.sync_vp_scalp(self.state, enabled, now, deliver, lambda: None)
 
+    def test_size_is_fixed_across_stops_and_preserved_on_close(self):
+        for stop in (self.plan["entry"] + 0.36, self.plan["entry"] + 80):
+            self.assertEqual(bot.lot_size("XAUUSD", self.plan["entry"], stop), 0.01)
+            self.assertIn("0.01 лот", bot.lot_lines("XAUUSD", self.plan["entry"], stop)[0])
+        self.assertEqual(bot.lot_lines("EURUSD", 1.1, 1.2), [])
+        self.assertIn("−$0.36", bot.gold_lot_line(0.01, 100, 100.36))
+        with patch.object(bot, "GOLD_LOTS", 0.08):
+            bot.feed_put(self.state, "vp", KEY, self.plan, "open", now_ms=T)
+        deliver = Mock(return_value=True)
+        self.sync(T, deliver)
+        self.assertIn("0.08 лот", deliver.call_args.args[1])
+        bot.feed_put(self.state, "vp", KEY, self.plan, "sl", now_ms=T+H, exit_px=self.plan["sl"])
+        self.assertEqual(self.state["feed"]["signals"][0]["lots"], 0.08)
+        bot.feed_put(self.state, "vp", KEY, dict(self.plan, time=T-H), "sl", now_ms=T+H, exit_px=self.plan["sl"])
+        self.assertIsNone(self.state["feed"]["signals"][1]["lots"])
+
     def test_only_new_acknowledged_entries_receive_matching_close(self):
         deliver = Mock(return_value=True)
         for off in (-H, 0):
@@ -65,6 +81,7 @@ class VPScalpTests(unittest.TestCase):
             self.assertEqual(bot.main(), 0)
             self.assertCountEqual([c.args[1] for c in sender.call_args_list], ["a", "b", "d"])
             for call in sender.call_args_list:
+                self.assertIn("0.01 лот", call.args[2])
                 if call.args[1] in ("a", "b"):
                     self.assertTrue(call.kwargs["require_ack"])
                     self.assertIn("SELL", call.args[2])

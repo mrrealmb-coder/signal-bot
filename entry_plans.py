@@ -13,7 +13,7 @@ def cents(value, up):
     return (math.ceil(value * 100 - 1e-8) if up else math.floor(value * 100 + 1e-8)) / 100
 
 
-def build_plan(event, trigger, risk_usd=30):
+def build_plan(event, trigger, risk_usd=30, *, fixed_lots=None):
     """Return (plan, reason); levels use the input series' fixed price coordinates."""
     d, at = event['direction'], event['atr']
     values = [at, event['level'], trigger['h'], trigger['l'], risk_usd]
@@ -29,6 +29,12 @@ def build_plan(event, trigger, risk_usd=30):
     lots = math.floor(risk_usd / ((risk + COST_RESERVE) * 100) * 100 + 1e-9) / 100
     if lots < .01:
         return None, 'minimum_lot_over_budget'
+    if fixed_lots is not None:
+        if not math.isfinite(fixed_lots) or fixed_lots < .01 or round(fixed_lots, 2) != fixed_lots:
+            return None, 'invalid_input'
+        if fixed_lots > lots:
+            return None, 'fixed_lot_over_budget'
+        lots = fixed_lots
     tp = round(entry + d * 2 * risk, 2)
     return dict(id=f"entry-v1:{event['time']}:{d}", direction=d, kind=event['kind'],
                 signal_time=event['time'], publish_at=event['time'] + MINUTE,

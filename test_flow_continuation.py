@@ -86,8 +86,11 @@ class ContinuationTests(unittest.TestCase):
                 self.assertTrue(sender.call_args.kwargs["require_ack"])
                 self.assertIn("SELL доод үнэ" if sell else "BUY дээд үнэ", sender.call_args.args[2])
                 self.assertIn("1.5R", sender.call_args.args[2])
+                self.assertIn("0.01 лот", sender.call_args.args[2])
                 plan = state["flow_continuation"][KEY]
+                self.assertEqual(plan["lots"], 0.01)
                 update = bot.update_text(config, state, NOW, lambda w, method: (bars, plan, None))
+                self.assertIn("Алтны шинэ дохионы хэмжээ · 0.01 лот", update)
                 self.assertIn("M1 үргэлжлэл", update)
                 self.assertIn(bot.scalp_bound_line(plan), update)
                 if sell:

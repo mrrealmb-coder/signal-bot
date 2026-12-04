@@ -155,10 +155,11 @@ class LiveTests(unittest.TestCase):
     def test_setup_has_levels_and_is_deduplicated_after_restart(self):
         slot = self.initialized()
         send = Mock(return_value={'ok': True, 'result': {'message_id': 7}})
-        self.run_engine(slot, send=send)
+        self.run_engine(slot, send=send, fixed_lots=0.01)
+        self.assertAlmostEqual(slot['active']['modeled_risk_usd'], slot['active']['risk'] + 0.60)
         self.assertEqual(send.call_count, 3)
         msg = bot.entry_message('setup', slot['active'])
-        for text in ('Entry:', 'SL:', 'TP:', 'Лот:', 'Идэвхжих:', 'Оролт хүчинтэй:', 'BUY STOP'):
+        for text in ('Entry:', 'SL:', 'TP:', 'Лот: 0.01', 'Идэвхжих:', 'Оролт хүчинтэй:', 'BUY STOP'):
             self.assertIn(text, msg)
         slot = json.loads(json.dumps(slot))
         self.run_engine(slot, now=T+2000, send=send)
