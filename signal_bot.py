@@ -2206,6 +2206,48 @@ def feed_put(state, method, key, P, status, order="market", chat="swing", now_ms
     feed["signals"] = [x for x in feed["signals"] if x["status"] in FEED_ACTIVE or x.get("updated", 0) >= cut][-60:]
 
 
+def sync_vp_scalp(state, enabled, now_ms, deliver, persist):
+    """Mirror the H1 gold VP lifecycle, with a Telegram receipt per Scalp chat."""
+    if not enabled and "vp_scalp" not in state:
+        return
+    route = state.setdefault("vp_scalp", {"receipts": {}})
+    if enabled:
+        route.setdefault("since", now_ms // 60_000 * 60_000)
+    else:
+        route.pop("since", None)
+    receipts = route["receipts"]
+    signals = {s["id"]: s for s in state.get("feed", {}).get("signals", [])
+               if (s.get("method"), s.get("pair"), s.get("tf")) == ("vp", "XAUUSD", "1h")}
+    for sid in receipts.keys() - signals.keys():
+        del receipts[sid]
+    roles = state.get("chat_roles", {})
+    allowed = {str(cid) for cid in state.get("chat_ids", []) if roles.get(str(cid)) == "scalp"}
+    for sid, s in signals.items():
+        t, status = s["signal_time"], s["status"]
+        if status == "open":
+            if not enabled or t < route["since"] or not 0 <= now_ms - t < 5 * 60_000:
+                continue
+            chat_states = receipts.setdefault(sid, {cid: "pending" for cid in sorted(allowed)})
+            expected = "pending"
+            text = (f"📦 Volume Profile · {s['dir']} · Алт H1 · {fmt_time(t)} (УБ)\n"
+                    f"Entry {s['entry']:,.2f} · SL {s['sl']:,.2f} · TP {s['tp']:,.2f}\n"
+                    f"PAXG-аар тооцсон жишиг үнэ · Зорилт {VP['tp_r_gold']:g}R")
+        elif status in ("tp", "sl", "time"):
+            chat_states = receipts.get(sid, {})
+            if "open" not in chat_states.values():
+                continue
+            expected = "open"
+            reason = {"tp": "TP", "sl": "SL", "time": "Хугацааны хаалт"}[status]
+            text = (f"📦 VP {s['dir']} · {reason} · Алт H1 · {fmt_time(s['close_time'])} (УБ)\n"
+                    f"Дохио {fmt_time(t)} · Хаалтын үнэ {s['exit']:,.2f} · {s['r']:+.2f}R (ботын тооцоо)")
+        else:
+            continue
+        for cid in chat_states:
+            if cid in allowed and chat_states[cid] == expected and deliver(cid, text):
+                chat_states[cid] = status
+                persist()
+
+
 def report_text(state, now_ms, days=7):
     led = state.get("ledger", [])
     since = now_ms - days * 86400000
@@ -3346,6 +3388,10 @@ def main():
             if w.get("vp"):
                 try:
                     track_vp(key, w, now_ms, ct)
+                    if not ct and pair == "XAUUSD" and tf == "1h":
+                        sync_vp_scalp(state, w.get("vp_scalp", False), int(time.time() * 1000),
+                                      lambda cid, text: try_send(token, cid, text, require_ack=True),
+                                      lambda: save_state(state))
                 except Exception as e:  # noqa: BLE001
                     print("VP АЛДАА", key, ct, e)
         if w.get("smc", True):

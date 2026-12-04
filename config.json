@@ -41,6 +41,7 @@
       "ema": false,
       "smc": false,
       "vp": true,
+      "vp_scalp": true,
       "day": true
     },
     {
