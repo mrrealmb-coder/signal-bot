@@ -610,22 +610,20 @@
   },
   "flow_continuation": {
     "XAUUSD|1m": {
-      "_basis": -17.67,
+      "_basis": -14.49,
       "_source": "binance:XAUTUSDT",
-      "close_time": 1796345160000,
-      "delta": -4.8507,
-      "dir": -1,
-      "end": 1796348340000,
-      "entry": 3735.89,
-      "exit": 3738.77,
-      "fill_time": 1796344740000,
-      "observed_at": 1796344746189,
-      "range_high": 3738.76,
-      "range_low": 3737.77,
-      "sl": 3738.77,
-      "status": "sl",
-      "time": 1796344740000,
-      "tp": 3730.13
+      "delta": 0.847,
+      "dir": 1,
+      "end": 1796380500000,
+      "entry": 3638.17,
+      "fill_time": 1796376900000,
+      "observed_at": 1796376907249,
+      "range_high": 3637.2099999999996,
+      "range_low": 3636.2599999999998,
+      "sl": 3636.25,
+      "status": "open",
+      "time": 1796376900000,
+      "tp": 3643.39
     }
   },
   "history": [
