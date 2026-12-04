@@ -50,6 +50,19 @@
       "verdict": "allow",
       "version": "xau-auction-v1"
     },
+    "amd|XAUUSD|5m|1796386500000|-1": {
+      "cut": 1796386500000,
+      "entry": 3652.6400000000003,
+      "high": 3642.55,
+      "low": 3637,
+      "pattern": "neutral",
+      "side": 0,
+      "sl": 3658.991673538773,
+      "source": "PAXGUSDT",
+      "tp": 3648.1866529224553,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
+    },
     "dtc|XAUUSD|15m|1796142600000|-1": {
       "cut": 1796142600000,
       "entry": 3602.99,
@@ -2070,19 +2083,19 @@
   "report_week": "2026-W49",
   "scalp": {
     "XAUUSD|5m": {
-      "_basis": -13.7,
+      "_basis": -14.84,
       "_source": "binance:XAUTUSDT",
       "confirmation_version": 1,
       "dir": -1,
-      "entry": 3745.8999999999996,
-      "limit_time": 1796328000000,
+      "entry": 3652.6400000000003,
+      "limit_time": 1796407800000,
       "sent": false,
-      "setup_time": 1796306400000,
+      "setup_time": 1796386200000,
       "shadow": true,
-      "sl": 3779.1634307920453,
-      "status": "tp",
-      "time": 1796306700000,
-      "tp": 3739.8999999999996
+      "sl": 3658.991673538773,
+      "status": "open",
+      "time": 1796386500000,
+      "tp": 3648.1866529224553
     }
   },
   "smc": {
