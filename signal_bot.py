@@ -116,7 +116,9 @@ DAY = {"open_srv": 1.05, "last_entry_srv": 23.0, "close_srv": 23.75}
 # Баталгааны close шинэ Entry; анхны SL, хугацаа хэвээр; TP зай дээд тал нь $6.
 # Алтны AMD нь Telegram-д илгээхгүй, зөвхөн shadow бүртгэлд (2026-11-21): IC MT5-ийн 38 сарын replay-д
 # зардлын дараа −5R…−50R, жил бүр сөрөг; 39 зах зээлийн 38-д сөрөг. Буцааж асаахад "telegram": True.
-AMD = {"telegram": False, "rng": (2, 7), "man": (7, 11), "sl_buf_atr": 0.1, "max_r_atr": 6.0, "min_tp_r": 0.5, "tp_cap_r": 2.0,
+# 2026-12-05: хэрэглэгчийн хүсэлтээр Scalp чатад дахин илгээв (shadow 4/4 TP, 0.01 лотоор +$22).
+# Shadow болгох бол "telegram": False.
+AMD = {"telegram": True, "rng": (2, 7), "man": (7, 11), "sl_buf_atr": 0.1, "max_r_atr": 6.0, "min_tp_r": 0.5, "tp_cap_r": 2.0,
        "hold": 72, "fresh_bars": 2}
 
 
