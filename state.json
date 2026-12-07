@@ -325,24 +325,7 @@
     "5371043257": "off"
   },
   "ct_announced": true,
-  "day": {
-    "vp|XAUUSD|1h": {
-      "_basis": -13.55,
-      "_source": "binance:PAXGUSDT",
-      "copy": false,
-      "cut": 1796420700000,
-      "dir": -1,
-      "entry": 3674.28,
-      "kind": "day",
-      "led": "vp_d",
-      "pair": "XAUUSD",
-      "px": "PAXGUSDT",
-      "sl": 3706.6394282591855,
-      "status": "done",
-      "tf": "1h",
-      "time": 1796360400000
-    }
-  },
+  "day": {},
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
