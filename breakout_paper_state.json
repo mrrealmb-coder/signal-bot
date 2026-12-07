@@ -1,11 +1,11 @@
 {
   "version": "independent-breakout-paper-v1",
   "started_at": 1794075315807,
-  "last_run": 1796594231549,
-  "watermark": 1796593500000,
+  "last_run": 1796614569955,
+  "watermark": 1796614200000,
   "last_by_direction": {
-    "-1": 1796350500000,
-    "1": 1796411700000
+    "-1": 1796606100000,
+    "1": 1796598900000
   },
   "records": {
     "entry-v1:1794183300000:1": {
@@ -5161,6 +5161,84 @@
       "baseline_error_pips": 129.49999999999818,
       "profile_error_pips": 163.6841858148847,
       "large_move": false
+    },
+    "entry-v1:1796598900000:1": {
+      "id": "entry-v1:1796598900000:1",
+      "enrolled_at": 1796614569955,
+      "signal_time": 1796598900000,
+      "basis": 0,
+      "profile_status": "no_level",
+      "profile_levels": [
+        3747,
+        3751.5,
+        3755
+      ],
+      "profile_level": null,
+      "profile_distance": null,
+      "baseline": {
+        "id": "entry-v1:1796598900000:1",
+        "direction": 1,
+        "kind": "CHoCH",
+        "signal_time": 1796598900000,
+        "publish_at": 1796598960000,
+        "expires": 1796602500000,
+        "entry": 3784.55,
+        "sl": 3770.99,
+        "tp": 3811.67,
+        "risk": 13.5600000000004,
+        "atr": 5.017938637066872,
+        "lots": 0.02,
+        "basis": 0,
+        "source": "binance:XAUTUSDT",
+        "status": "sl",
+        "last_ct": 1796605079999,
+        "fill": 3784.55,
+        "filled_at": 1796599020000,
+        "filled_bar": 1796599079999,
+        "hold_until": 1796620620000,
+        "favorable_pips_upper": 71.99999999999818,
+        "adverse_pips_upper": 136.00000000000364,
+        "ended_at": 1796605080000,
+        "exit": 3770.99,
+        "gross_pips": -135.600000000004,
+        "gross_r": -1.0
+      },
+      "profile": null,
+      "observer": {
+        "id": "entry-v1:1796598900000:1",
+        "direction": 1,
+        "kind": "CHoCH",
+        "signal_time": 1796598900000,
+        "publish_at": 1796598960000,
+        "expires": 1796602500000,
+        "entry": 3784.55,
+        "sl": 3770.99,
+        "tp": 1000000000000.0,
+        "risk": 13.5600000000004,
+        "atr": 5.017938637066872,
+        "lots": 0.02,
+        "basis": 0,
+        "source": "binance:XAUTUSDT",
+        "status": "sl",
+        "last_ct": 1796605079999,
+        "fill": 3784.55,
+        "filled_at": 1796599020000,
+        "filled_bar": 1796599079999,
+        "hold_until": 1796620620000,
+        "favorable_pips_upper": 71.99999999999818,
+        "adverse_pips_upper": 136.00000000000364,
+        "ended_at": 1796605080000,
+        "exit": 3770.99,
+        "gross_pips": -135.600000000004,
+        "gross_r": -1.0
+      },
+      "reach": 7.199999999999818,
+      "measurement": "conservative pre-original-SL favorable reach; not exact reversal",
+      "origin": "independent_paper",
+      "complete": true,
+      "reach_complete": true,
+      "baseline_error_pips": 199.20000000000073,
+      "large_move": false
     }
   },
   "errors": {},
@@ -5253,7 +5331,9 @@
     "1796383800000": "paper_setup",
     "1796391900000": "risk_distance",
     "1796400900000": "paper_setup",
-    "1796411700000": "blocked_active_plan"
+    "1796411700000": "blocked_active_plan",
+    "1796598900000": "paper_setup",
+    "1796606100000": "risk_distance"
   },
   "source_mode": "independent raw XAUTUSDT",
   "skipped": [
