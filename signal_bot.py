@@ -33,6 +33,7 @@ from movement_watch import run_watch, active_recipients
 from entry_live import run_entry
 from smc_m10_data import TEN as M10_MS, fetch_closed_xaut_m10
 from smc_m10_shadow import tick as tick_m10_shadow
+import fib_m10
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_FILE = os.path.join(HERE, "state.json")
@@ -2093,7 +2094,7 @@ def dtc_close_text(pair_key, tf, rec, out):
 
 # ---------------------------------------------------------------- Тайлан (арилжаа бүрийн R-ийг тоолно)
 
-METHOD_NAMES = {"ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "📈 Supertrend", "dtc": "🧪 DTC",
+METHOD_NAMES = {fib_m10.METHOD: fib_m10.LABEL, "ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "📈 Supertrend", "dtc": "🧪 DTC",
                 "smc_ct": "⚠️ SMC эсрэг", "vp_ct": "⚠️ VP эсрэг", "st_ct": "⚠️ Supertrend эсрэг",
                 "dtc_ct": "⚠️ DTC эсрэг", "st_t": "🧪 Supertrend", "smc_t": "🧪 SMC",
                 "smc_d": "📅 SMC day", "vp_d": "📅 VP day", "st_d": "📅 Supertrend day", "amd_s": "⚡ AMD scalp",
@@ -2428,6 +2429,8 @@ def update_text(config, state, now_ms, inspect):
               "skip": "SL-ийн зайн шүүлтүүрт тэнцээгүй", "time": "өмнөх дохионы хугацаа дууссан",
               "data_gap": "Үнийн өгөгдөл тасарсан тул хаалт тодорхойгүй"}
     out = [f"📍 Одоогийн төлөв · {fmt_time(now_ms)} (УБ)"]
+    if config.get("fib_m10") or state.get("fib_m10", {}).get("active"):
+        out.append(fib_m10.status(state.get("fib_m10", {}), fmt_time))
     if "gold_lots" in state:
         out.append(f"Алтны шинэ дохионы хэмжээ · {state['gold_lots']:.2f} лот")
     for w in config.get("watch", []):
@@ -3486,6 +3489,24 @@ def main():
         day_sweep()
     except Exception as e:  # noqa: BLE001
         print("Day АЛДАА", e)
+
+    # Independent Scalp-only lane. No native Binance 10m interval and no BOSFib feed.
+    if config.get("fib_m10") or state.get("fib_m10"):
+        journal = state.setdefault("fib_m10", {})
+        try:
+            fib_m10.poll(
+                journal, config.get("fib_m10") is True, last_fetch.get("gold_basis", {}), market_open,
+                lambda basis: fetch_closed_xaut_m10(
+                    int(time.time() * 1000), http_json=http_json, hosts=BN_HOSTS, basis=basis,
+                    market_open=market_open, five_minute_bars=cache.get(("XAUUSD", "5m"))),
+                lambda: fetch_binance("XAUTUSDT", "1m"),
+                lambda: int(time.time() * 1000), GOLD_LOTS,
+                [cid for cid in chats if roles.get(cid) == "scalp"],
+                lambda cid, text: try_send(token, cid, text, require_ack=True),
+                lambda: save_state(state), lambda *args: record(state, *args), fmt_time, gold_lot_line)
+        except Exception as exc:
+            journal["error"] = type(exc).__name__
+            print("Auto Fib M10:", type(exc).__name__)
 
     if update_requests:
         def inspect_update(w, method):
