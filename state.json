@@ -604,6 +604,7 @@
       "tp": 3777.05
     }
   },
+  "flow_continuation_mode": "shadow",
   "gold_lots": 0.01,
   "history": [
     {
@@ -2356,7 +2357,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796738400000,
+    "checked_close": 1796739000000,
     "last_setup": 1796045400000,
     "records": [
       {
