@@ -2518,8 +2518,20 @@
       "status": "open",
       "time": 1793350800000,
       "tp": 93.2848408903325
+    },
+    "XAUUSD|1h": {
+      "_basis": -20.59,
+      "_source": "binance:PAXGUSDT",
+      "dir": 1,
+      "entry": 3779.9700000000003,
+      "sent": false,
+      "sl": 3751.0019459255445,
+      "status": "open",
+      "time": 1796698800000,
+      "tp": 3866.8741622233674
     }
   },
+  "vp_ct_announced": true,
   "vp_scalp": {
     "receipts": {},
     "since": 1796377920000
