@@ -192,6 +192,10 @@ DTC = {"emas": (30, 35, 40, 45, 50, 60), "atr_avg": 50, "atr_mult": 1.0, "sl_bar
 CT_HEAD = "⚠️ ЧИГИЙН ЭСРЭГ · туршилт"
 CT_NOTE = ("⚠️ 200 өдрийн чигийн эсрэг дохио. 3 жилийн туршилтаар энэ төрлийн дохио алдагдалтай гарсан "
            "(ялалт ~30%). Мөнгө тавихгүйгээр ажиглана уу.")
+# 2026-12-08: алтны VP-ийн эсрэг дохиог TP 3R-ээр (үндсэн VP-тэй ижил) Scalp чатад туршина ("vp_ct_scalp").
+# BOSFib docs/research/gold-vp-tuning-20261121: 200 өдрийн шүүлтүүргүй 3R-д нэмэгдсэн эсрэг арилжаа ≈ +0.05R.
+CT_NOTE_VP = ("⚠️ 200 өдрийн чигийн эсрэг VP. 3 жилийн туршилтаар ийм дохио дунджаар ≈ 0R гарсан "
+              "(ашиг ч, алдагдал ч бараг үгүй). Мөнгө тавихгүйгээр ажиглана уу.")
 
 
 
@@ -1898,7 +1902,7 @@ def vp_message(pair_key, tf, S, price, prev=None, ct=False):
     if S["age"] >= VP["fresh_bars"]:
         lines.append(f"⚠️ Дохио {S['age']} лааны өмнө гарсан. Үнэ хол явсан бол хожуу орох эрсдэлтэй.")
     if ct:
-        lines.append(CT_NOTE)
+        lines.append(CT_NOTE_VP if paxg else CT_NOTE)
     lines += lot_lines(pair_key, S['entry'], S['sl'])
     lines += ["", chart_link(pair_key, tf), "Автомат техник дохио. Санхүүгийн зөвлөгөө биш."]
     return "\n".join(lines)
@@ -2687,6 +2691,17 @@ def main():
              "• Мөнгө тавихгүйгээр 1 сар ажиглаад бодит үр дүнгээр нь шийдье")
         state["ct_announced"] = True
 
+    if (not state.get("vp_ct_announced") and config.get("counter_trend")
+            and any(w.get("vp") and w.get("vp_ct_scalp") and w.get("ct", True) for w in watch)):
+        send("⚠️ Туршилт нэмэгдлээ: VP чигийн ЭСРЭГ (алт, 1 цаг)\n"
+             "Үнэ өмнөх өдрийн Value Area-аас 200 өдрийн чигийн эсрэг тийш гарч 2 лаа тогтвол "
+             "«⚠️ ЧИГИЙН ЭСРЭГ» гэсэн тэмдэгтэй дохио ирнэ.\n"
+             "• SL 1.5 ATR, TP 3R, 24 цаг: үндсэн VP-тэй ижил дүрэм\n"
+             "• 3 жилийн туршилтаар ийм дохио дунджаар ≈ 0R, сард ~5–6 удаа\n"
+             "• Үндсэн VP позиц нээлттэй үед ирэхгүй\n"
+             "• Мөнгө тавихгүйгээр ажиглана уу. Үр дүнг 7 хоногийн тайланд тусад нь тоолно", "scalp")
+        state["vp_ct_announced"] = True
+
     # ---- 📅 Day арилжааны туслахууд (swing дохиог өөрчлөхгүй, ижил дохиог 24:00-д хаасан мэтээр хянана)
     days = state.setdefault("day", {})
 
@@ -2902,6 +2917,8 @@ def main():
     def track_vp(key, w, now_ms, ct=False):
         bucket = "vp_ct" if ct else "vp"
         label = "VP эсрэг" if ct else "VP"
+        # ⚠️ VP эсрэг: config-д "vp_ct_scalp": true бол зөвхөн ⚡ Scalp чатад (бусад чат off үүрэгтэй).
+        ct_kind = "scalp" if (ct and w.get("vp_ct_scalp")) else "swing"
         step_ms = TF["1h"][0] * 1000
         gold = w["pair"] == "XAUUSD"
         sym = VP["sym"] if gold else PAIRS[w["pair"]]["sym"]   # алтны эзэлхүүнийг PAXG-аас
@@ -2919,8 +2936,10 @@ def main():
         if rec and rec.get("status") == "open":
             st, t_ms, px = vp_outcome(rebase(pbars, rec), rec, now_ms)
             if st != "open":
-                prev = ct_tag(vp_close_text(w["pair"], w["tf"], rec, st, t_ms, px), ct)
-                prev_kind = "swing" if ct else kind_for(bucket, key, rec["time"])
+                # Илгээгээгүй (хуучирсан) эсрэг дохионы хаалтыг мэдэгдэхгүй.
+                prev = (ct_tag(vp_close_text(w["pair"], w["tf"], rec, st, t_ms, px), ct)
+                        if rec.get("sent") or not ct else None)
+                prev_kind = ct_kind if ct else kind_for(bucket, key, rec["time"])
                 if rec.get("sent"):
                     r = (px - rec["entry"]) * rec["dir"] / abs(rec["entry"] - rec["sl"])
                     record(state, bucket, key, r, rec, px, st)
@@ -2929,17 +2948,24 @@ def main():
                     if not ct:
                         day_result(bucket, key, rec["time"], r, px, st)
                 rec["status"] = st
+        # Алтны эсрэг VP ч TP 3R (BOSFib-ийн 200 өдрийн шүүлтүүргүй 3R туршилттай ижил).
         S = stamp_basis(vp_signal(pbars, daily, now_ms, step_ms, side=-1 if ct else 1, step=vstep,
-                                     tp_r=VP["tp_r_gold"] if gold and not ct else None), pbars)
+                                     tp_r=VP["tp_r_gold"] if gold else None), pbars)
         trend = sma_trend_fn(daily)(now_ms)
         print(f"{key}: {label} {'BUY' if S and S['dir'] == 1 else 'SELL' if S else 'дохио алга'}"
               f"{' ' + fmt_time(S['time']) if S else ''} · 200 өдрийн чиг {'↑' if trend == 1 else '↓' if trend == -1 else '?'}")
+        # Чигийн дагуух VP нээлттэй үед эсрэг дохио авахгүй (нэг удаад нэг VP позиц, үндсэн VP-г хөндөхгүй).
+        main_open = ct and (state.get("vp", {}).get(key) or {}).get("status") == "open"
+        if main_open and S and (not rec or rec.get("time") != S["time"]):
+            print("  (чигийн дагуух VP нээлттэй тул эсрэг дохиог алгасав)")
         # Өмнөх позиц нээлттэй бол шинэ дохио авахгүй (туршилттай адил: нэг удаад нэг позиц)
-        if S and (not rec or rec.get("time") != S["time"]) and not (rec and rec.get("status") == "open"):
+        if (S and not main_open and (not rec or rec.get("time") != S["time"])
+                and not (rec and rec.get("status") == "open")):
             st, t_ms, px = vp_outcome(pbars, S, now_ms)
             sent = False
-            if not rec and (S["age"] >= VP["fresh_bars"] or now_ms - S["time"] > VP["fresh_bars"] * step_ms):
-                print("  (анх нэмэгдсэн тул хуучин дохиог илгээхгүй, зөвхөн тэмдэглэв)")
+            stale = S["age"] >= VP["fresh_bars"] or now_ms - S["time"] > VP["fresh_bars"] * step_ms
+            if (not rec or ct) and stale:   # эсрэг дохиог хожуу (хуучирсан үед) хэзээ ч илгээхгүй
+                print("  (хуучин дохиог илгээхгүй, зөвхөн тэмдэглэв)")
             elif st == "open":
                 if not check_entry(state, 'vp', key, S, now_ms):
                     if prev:
@@ -2955,7 +2981,10 @@ def main():
                 png = render_chart(closed, step_ms, chart_title(w, "Volume Profile", S["dir"]), S, "vp",
                                    {"va": S["va"], "day_start": ds, "dec": PAIRS[w["pair"]]["dec"]}, n_before=30)
                 dmsg = msg if ct else day_msg(w, bucket, key, msg, S)
-                send_signal(msg, dmsg, png)
+                if ct_kind == "scalp":
+                    send(msg, "scalp", photo=png)
+                else:
+                    send_signal(msg, dmsg, png)
                 if not ct:
                     feed_put(state, "vp", key, S, "open", "market", "day" if dmsg != msg else "swing", now_ms)
                 print(f"  → {label} дохио илгээлээ")
