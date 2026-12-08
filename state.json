@@ -585,23 +585,21 @@
   },
   "flow_continuation": {
     "XAUUSD|1m": {
-      "_basis": -24.57,
+      "_basis": -19.25,
       "_source": "binance:XAUTUSDT",
-      "close_time": 1796680560000,
-      "delta": 0.2466,
-      "dir": 1,
-      "end": 1796683860000,
-      "entry": 3779.13,
-      "exit": 3780.06,
-      "fill_time": 1796680260000,
+      "delta": -4.1967,
+      "dir": -1,
+      "end": 1796718600000,
+      "entry": 3784.09,
+      "fill_time": 1796715000000,
       "lots": 0.01,
-      "observed_at": 1796680265863,
-      "range_high": 3778.8300000000004,
-      "range_low": 3778.57,
-      "sl": 3778.56,
-      "status": "tp",
-      "time": 1796680260000,
-      "tp": 3780.06
+      "observed_at": 1796715006021,
+      "range_high": 3787.6,
+      "range_low": 3786.12,
+      "sl": 3787.61,
+      "status": "open",
+      "time": 1796715000000,
+      "tp": 3777.05
     }
   },
   "gold_lots": 0.01,
@@ -2337,7 +2335,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796714400000,
+    "checked_close": 1796715000000,
     "last_setup": 1796045400000,
     "records": [
       {
