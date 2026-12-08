@@ -585,7 +585,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1796758200000,
+    "checked_close": 1796758800000,
     "enabled": true,
     "records": [],
     "started_at": 1796744834512
@@ -2364,7 +2364,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796758200000,
+    "checked_close": 1796758800000,
     "last_setup": 1796045400000,
     "records": [
       {
