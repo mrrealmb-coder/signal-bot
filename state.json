@@ -583,6 +583,13 @@
     ],
     "v": 1
   },
+  "fib_m10": {
+    "active": null,
+    "checked_close": 1796744400000,
+    "enabled": true,
+    "records": [],
+    "started_at": 1796744834512
+  },
   "flow_continuation": {
     "XAUUSD|1m": {
       "_basis": -19.25,
