@@ -57,24 +57,31 @@ class ContinuationTests(unittest.TestCase):
         self.assertIsNone(bot.flow_continuation_plan(example(), NOW+16_000))
         self.assertIsNone(bot.flow_continuation_plan(example(), TRIGGER+MIN))
 
+    def mock_poll(self, stack, temp, *, sell=False, shadow=False):
+        state = {"started": True, "smc_announced": True, "chat_ids": ["s", "d"],
+                 "chat_roles": {"s": "scalp", "d": "day"},
+                 "report_week": bot.datetime.now(bot.UB).strftime("%G-W%V")}
+        watch = {"pair": "XAUUSD", "tf": "1m", "flow_continuation": True, "ema": False, "smc": False}
+        if shadow:
+            watch["flow_continuation_shadow"] = True
+        config = {"watch": [watch]}
+        bars, clock = example(sell), [NOW]
+        files = {bot.CONFIG_FILE: config, bot.STATE_FILE: state}
+        stack.enter_context(patch.object(bot, "load_json", side_effect=lambda path, default: files.get(path, default)))
+        stack.enter_context(patch.object(bot, "FETCH_FILE", str(Path(temp)/"fetch.json")))
+        for name in ("sync_chats", "save_state", "gold_basis"):
+            stack.enter_context(patch.object(bot, name))
+        stack.enter_context(patch.object(bot, "fetch_bars", side_effect=lambda *_: deepcopy(bars)))
+        stack.enter_context(patch.object(bot.time, "time", side_effect=lambda: clock[0]/1000))
+        stack.enter_context(patch.dict(bot.os.environ, {"TELEGRAM_TOKEN": "test"}))
+        sender = stack.enter_context(patch.object(bot, "try_send", return_value=None))
+        return state, config, bars, clock, sender
+
     def test_main_routes_only_to_scalp_retries_ack_and_books_one_outcome(self):
         for sell in (False, True):
             with self.subTest(sell=sell), TemporaryDirectory() as temp, ExitStack() as stack:
-                state = {"started": True, "smc_announced": True, "chat_ids": ["s", "d"],
-                         "chat_roles": {"s": "scalp", "d": "day"},
-                         "report_week": bot.datetime.now(bot.UB).strftime("%G-W%V")}
-                watch = {"pair": "XAUUSD", "tf": "1m", "flow_continuation": True, "ema": False, "smc": False}
-                config = {"watch": [watch]}
-                bars, clock = example(sell), [NOW]
-                files = {bot.CONFIG_FILE: config, bot.STATE_FILE: state}
-                stack.enter_context(patch.object(bot, "load_json", side_effect=lambda path, default: files.get(path, default)))
-                stack.enter_context(patch.object(bot, "FETCH_FILE", str(Path(temp)/"fetch.json")))
-                for name in ("sync_chats", "save_state", "gold_basis"):
-                    stack.enter_context(patch.object(bot, name))
-                stack.enter_context(patch.object(bot, "fetch_bars", side_effect=lambda *_: deepcopy(bars)))
-                stack.enter_context(patch.object(bot.time, "time", side_effect=lambda: clock[0]/1000))
-                stack.enter_context(patch.dict(bot.os.environ, {"TELEGRAM_TOKEN": "test"}))
-                sender = stack.enter_context(patch.object(bot, "try_send", return_value=None))
+                state, config, bars, clock, sender = self.mock_poll(stack, temp, sell=sell)
+                watch = config["watch"][0]
                 self.assertEqual(bot.main(), 0)
                 self.assertNotIn(KEY, state["flow_continuation"])
                 sender.reset_mock()
@@ -97,7 +104,10 @@ class ContinuationTests(unittest.TestCase):
                     bars[-1]["l"] = plan["tp"]
                 else:
                     bars[-1]["h"] = plan["tp"]
-                watch["flow_continuation"] = False
+                if sell:
+                    watch["flow_continuation"] = False
+                else:
+                    watch["flow_continuation_shadow"] = True
                 clock[0] += 5_000
                 self.assertEqual(bot.main(), 0)
                 self.assertEqual(bot.main(), 0)
@@ -106,3 +116,31 @@ class ContinuationTests(unittest.TestCase):
                 self.assertEqual(plan["status"], "tp")
                 self.assertEqual(sender.call_count, 2)
                 self.assertNotIn("feed", state)
+
+
+    def test_shadow_logs_entry_and_stop_silently_even_if_mode_changes_before_close(self):
+        with TemporaryDirectory() as temp, ExitStack() as stack:
+            state, config, bars, clock, sender = self.mock_poll(stack, temp, shadow=True)
+            self.assertEqual(bot.main(), 0)
+            plan = state["flow_continuation"][KEY]
+            self.assertTrue(plan["shadow"])
+            self.assertEqual(state["flow_continuation_mode"], "shadow")
+            self.assertEqual(plan["lots"], 0.01)
+            self.assertEqual(plan["status"], "open")
+            sender.assert_not_called()
+            update = bot.update_text(config, state, NOW, lambda *_: (bars, plan, None))
+            self.assertIn("Shadow горим", update)
+            self.assertNotIn("Entry", update)
+
+            config["watch"][0]["flow_continuation_shadow"] = False
+            bars[-1]["l"] = plan["sl"]
+            clock[0] += 5_000
+            self.assertEqual(bot.main(), 0)
+            self.assertEqual(bot.main(), 0)
+            self.assertEqual(plan["status"], "sl")
+            self.assertEqual(len(state["ledger"]), 1)
+            self.assertEqual(state["ledger"][0]["m"], "flow_continuation_shadow_t")
+            self.assertEqual(state["history"][0]["how"], "SL")
+            self.assertIn("M1 үргэлжлэл · Shadow", bot.report_text(state, clock[0]))
+            self.assertNotIn("feed", state)
+            sender.assert_not_called()

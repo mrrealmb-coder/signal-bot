@@ -8,7 +8,8 @@
       "tf": "1m",
       "ema": false,
       "smc": false,
-      "flow_continuation": true
+      "flow_continuation": true,
+      "flow_continuation_shadow": true
     },
     {
       "pair": "XAUUSD",

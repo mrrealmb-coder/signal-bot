@@ -2094,7 +2094,8 @@ METHOD_NAMES = {"ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "�
                 "dtc_ct": "⚠️ DTC эсрэг", "st_t": "🧪 Supertrend", "smc_t": "🧪 SMC",
                 "smc_d": "📅 SMC day", "vp_d": "📅 VP day", "st_d": "📅 Supertrend day", "amd_s": "⚡ AMD scalp",
                 "smc_s": "🧪 SMC scalp", "va_t": "🧪 VA 80%", "amd_t": "🧪 AMD shadow",
-                "smc_retest_t": "🧪 SMC M5 ретест", "flow_continuation_t": "🧪 M1 үргэлжлэл"}
+                "smc_retest_t": "🧪 SMC M5 ретест", "flow_continuation_t": "🧪 M1 үргэлжлэл",
+                "flow_continuation_shadow_t": "🧪 M1 үргэлжлэл · Shadow"}
 # "_t" төгсгөлтэй арга = 🧪 туршилтын хослол (config-д "test": true), "_s" = ⚡ Scalp. Тайланд тусад нь тоолно.
 
 
@@ -2438,6 +2439,9 @@ def update_text(config, state, now_ms, inspect):
             out.append("ℹ️ Зах зээлийн амралтын цаг. Шинэ брокерын лаа хүлээж байна.")
         methods = [m for m in names if w.get(m, m in ("ema", "smc"))]
         for method in methods:
+            if method == "flow_continuation" and w.get("flow_continuation_shadow"):
+                out.append(f"{names[method]} · Shadow горим · Үр дүнг бүртгэж байна.")
+                continue
             try:
                 bars, P, direction = inspect(w, method)
                 if not bars:
@@ -2573,6 +2577,11 @@ def main():
             or GOLD_LOTS < 0.01 or round(GOLD_LOTS, 2) != GOLD_LOTS):
         raise ValueError("gold_lots must be positive in steps of 0.01")
     state["gold_lots"] = GOLD_LOTS
+    m1_watch = next((w for w in watch if (w["pair"], w["tf"]) == ("XAUUSD", "1m")), {})
+    m1_mode = "off"
+    if m1_watch.get("flow_continuation"):
+        m1_mode = "shadow" if m1_watch.get("flow_continuation_shadow") else "telegram"
+    state["flow_continuation_mode"] = m1_mode
 
     if not state.get("started"):
         names = ", ".join(f"{PAIRS[w['pair']]['name']} ({TF[w['tf']][4]})" for w in watch)
@@ -3204,7 +3213,7 @@ def main():
                 cache[(pair, tf)] = fetch_bars(pair, tf, td_key)
         return cache[(pair, tf)]
 
-    def settle_scalp(current, bars, now_ms, method, ledger_key):
+    def settle_scalp(current, bars, now_ms, method, ledger_key, *, notify=True):
         outcome = smc_retest_outcome(current, bars, now_ms)
         if not outcome:
             return False
@@ -3221,19 +3230,29 @@ def main():
             message = (f"{label} · {reason} · {fmt_time(outcome['close_time'])}\n"
                        f"Хаалтын үнэ {px:,.2f} · {r:+.2f}R (ботын тооцоо, зардлын өмнө)")
         save_state(state)
-        send(message, "scalp")
+        if notify:
+            send(message, "scalp")
         return True
 
     def track_flow_continuation(key, w, bars):
         positions = state.setdefault("flow_continuation", {})
         current = positions.get(key, {})
         now = int(time.time() * 1000)
-        if current.get("status") == "open" and not settle_scalp(current, bars, now, "flow_continuation_t", key):
-            return
+        if current.get("status") == "open":
+            was_shadow = current.get("shadow", False)
+            method = "flow_continuation_shadow_t" if was_shadow else "flow_continuation_t"
+            if not settle_scalp(current, bars, now, method, key, notify=not was_shadow):
+                return
         if not w.get("flow_continuation"):
             return
         plan = flow_continuation_plan(bars, int(time.time() * 1000))
         if not plan or current.get("time", 0) >= plan["time"]:
+            return
+        plan["lots"] = GOLD_LOTS
+        if w.get("flow_continuation_shadow"):
+            plan["shadow"] = True
+            positions[key] = plan
+            save_state(state)
             return
         side = "BUY" if plan["dir"] == 1 else "SELL"
         message = (f"🧪 M1 үргэлжлэл · {side} · Алт · {fmt_time(plan['time'])} (УБ)\n"
@@ -3243,7 +3262,6 @@ def main():
                    f"{scalp_bound_line(plan)}\n"
                    f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ) · XAUTUSDT жишиг үнэ")
         if send(message, "scalp", require_ack=True):
-            plan["lots"] = GOLD_LOTS
             positions[key] = plan
             save_state(state)
 
