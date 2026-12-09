@@ -37,9 +37,9 @@ class Levels(unittest.TestCase):
             self.assertTrue(p['eligible'])
             self.assertEqual((p['time'],p['dir']),(T,d))
             self.assertAlmostEqual(p['entry'],round(p['impulse_end']+.618*(p['sl']-p['impulse_end']),2))
-            self.assertAlmostEqual(p['tp'],round(p['entry']+3*(p['entry']-p['sl']),2))
+            self.assertAlmostEqual(p['tp'],round(p['entry']+4*(p['entry']-p['sl']),2))
             self.assertTrue(d*p['tp'] > d*p['impulse_end'])
-            self.assertIn('(3R)',fib.target_text(p))
+            self.assertIn('(4R)',fib.target_text(p))
             bars[-1]['l' if d==1 else 'h']=p['entry']-d
             self.assertFalse(list(fib.legs(bars))[-1]['eligible'])
             bars[-1]['_snapshot_at']=T-1
@@ -85,7 +85,7 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(self.ledger[0][3]['time'],T+M)
         self.assertEqual(len(self.sent),3)
 
-    def test_new_pending_rejects_extension_but_filled_targets_three_r(self):
+    def test_previously_published_three_r_exit_survives_default_change(self):
         for d in (1,-1):
             with self.subTest(d=d):
                 def bar(t, lo, hi):
@@ -107,6 +107,23 @@ class Lifecycle(unittest.TestCase):
                 self.tick(T+4*M+5000,[bar(T+3*M,102,115),bar(T+4*M,102,104)])
                 self.assertEqual(self.ledger[0][2],3.0)
                 self.assertEqual(self.ledger[0][-2:],(p['tp'],'tp'))
+
+    def test_new_four_r_trade_stays_open_at_three_r(self):
+        for d in (1, -1):
+            with self.subTest(direction=d):
+                self.setUp()
+                def bar(t, lo, hi):
+                    return minute(t, lo, hi) if d == 1 else minute(t, 200-hi, 200-lo)
+                p = dict(plan(d), impulse_end=100+8*d, tp=100+20*d, tp_r=4)
+                self.tick(T+5000, [bar(T,102,104)], event=p)
+                self.assertIn('(4R)', self.sent[0][1])
+                self.tick(T+3*M+5000, [bar(T,102,104),bar(T+M,99,104),
+                          bar(T+2*M,101,115),bar(T+3*M,101,105)])
+                self.assertEqual(self.j['active']['status'], 'filled')
+                self.assertFalse(self.ledger)
+                self.tick(T+4*M+5000, [bar(T+3*M,102,120),bar(T+4*M,102,104)])
+                self.assertEqual(self.ledger[0][2], 4.0)
+                self.assertEqual(self.ledger[0][-2:], (p['tp'],'tp'))
 
     def test_ambiguous_notice_minute_has_no_score(self):
         self.post()

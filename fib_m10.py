@@ -6,7 +6,7 @@ from smc_m10_shadow import MINUTE, Tape, MissingMinute, touched
 
 TTL = 48 * 60 * MINUTE
 RATIO = .618
-TP_R = 3
+TP_R = 4
 LABEL = '🧪 Auto Fib M10 · 61.8%'
 METHOD = 'fib_m10_t'
 KEY = 'XAUUSD|10m'
