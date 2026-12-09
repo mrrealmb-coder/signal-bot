@@ -587,6 +587,7 @@
     "active": null,
     "checked_close": 1796779800000,
     "enabled": true,
+    "new_signal_tp_r": 3,
     "records": [],
     "started_at": 1796744834512
   },
