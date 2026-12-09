@@ -6,6 +6,7 @@ from smc_m10_shadow import MINUTE, Tape, MissingMinute, touched
 
 TTL = 48 * 60 * MINUTE
 RATIO = .618
+TP_R = 3
 LABEL = '🧪 Auto Fib M10 · 61.8%'
 METHOD = 'fib_m10_t'
 KEY = 'XAUUSD|10m'
@@ -56,15 +57,18 @@ def legs(bars):
         trend = len(turns) >= 4 and all(d * (turns[k][1] - turns[k-2][1]) > 0 for k in (-1, -2))
         level = value + RATIO * (start - value)
         prior = min(b[1] for b in raw[j+1:i+1]) if d == 1 else max(b[0] for b in raw[j+1:i+1])
-        entry, sl, tp = (round(x - off, 2) for x in (level, start, value))
+        entry, sl, impulse_end = (round(x - off, 2) for x in (level, start, value))
+        tp = round(entry + TP_R * (entry - sl), 2)
         clean = d * (prior - level) > 0 and d * (prior - off - entry) > 0
-        eligible = trend and clean and 0 < min(sl, tp) and d * sl < d * entry < d * tp
+        eligible = trend and clean and 0 < min(sl, tp) and d * sl < d * entry < d * impulse_end
         yield dict(time=end, dir=d, entry=entry, sl=sl, tp=tp, expires=end + TTL,
-                   eligible=eligible, _basis=off, _source=SOURCE)
+                   eligible=eligible, impulse_end=impulse_end, tp_r=TP_R, _basis=off, _source=SOURCE)
 
 
 def extended(p, low, high):
-    return high > p['tp'] if p['dir'] == 1 else low < p['tp']
+    # Pre-3R plans stored their impulse endpoint in tp.
+    impulse_end = p.get('impulse_end', p['tp'])
+    return high > impulse_end if p['dir'] == 1 else low < impulse_end
 
 
 def advance(p, tape, replacement):
@@ -105,15 +109,20 @@ def advance(p, tape, replacement):
     return None
 
 
+def target_text(p):
+    suffix = f" ({p['tp_r']:g}R)" if 'tp_r' in p else ''
+    return f"TP {p['tp']:.2f}{suffix}"
+
+
 def status(journal, fmt):
     p = journal.get('active')
     if p:
         side = 'BUY' if p['dir'] == 1 else 'SELL'
         stage = ('Limit хүлээж байна · ' + fmt(p['expires']) + ' УБ хүртэл'
                  if p['status'] == 'pending' else 'Limit хүрсэн (тооцоолсон)')
-        text = f"{LABEL} · {side} · {stage}\nEntry {p['entry']:.2f} · SL {p['sl']:.2f} · TP {p['tp']:.2f}"
+        text = f"{LABEL} · {side} · {stage}\nEntry {p['entry']:.2f} · SL {p['sl']:.2f} · {target_text(p)}"
     else:
-        text = LABEL + ' · Идэвхтэй дохио алга.'
+        text = f'{LABEL} · Шинэ дохионы TP {TP_R}R · Идэвхтэй дохио алга.'
     if journal.get('error'):
         text += ' ⚠️ Өгөгдлийг дахин шалгаж байна.'
     return text
@@ -122,7 +131,7 @@ def status(journal, fmt):
 def entry_text(p, fmt, lot_line):
     side = 'BUY' if p['dir'] == 1 else 'SELL'
     return (f"⚡ {LABEL} · XAU/USD\n{side} LIMIT {p['entry']:.2f}\n"
-            f"SL {p['sl']:.2f} · TP {p['tp']:.2f}\n"
+            f"SL {p['sl']:.2f} · {target_text(p)}\n"
             f"{lot_line(p['lots'], p['entry'], p['sl'])}\n"
             f"Биелээгүй бол {fmt(p['expires'])} УБ хүртэл эсвэл цуцлах мэдэгдэл иртэл хүчинтэй.\n"
             "XAUT-аас тооцсон жишиг үнэ · Туршилтын дохио.")
@@ -148,6 +157,7 @@ def poll(j, enabled, basis_record, market_open, load_ten, load_minute, clock, lo
     if not j:
         j.update(started_at=now, checked_close=close, records=[], active=None)
     j['enabled'] = enabled
+    j['new_signal_tp_r'] = TP_R
     recipients = set(recipients)
     def flush():
         for item in list(j.get('outbox', [])):
