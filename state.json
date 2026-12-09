@@ -636,7 +636,7 @@
       "expires": 1796986800000,
       "impulse_end": 3787.5,
       "lots": 0.01,
-      "next_minute": 1796818740000,
+      "next_minute": 1796818800000,
       "sent_at": 1796814015120,
       "sl": 3757.65,
       "status": "pending",
@@ -644,7 +644,7 @@
       "tp": 3814.65,
       "tp_r": 4
     },
-    "checked_close": 1796818200000,
+    "checked_close": 1796818800000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "records": [],
@@ -652,24 +652,22 @@
   },
   "flow_continuation": {
     "XAUUSD|1m": {
-      "_basis": -15.56,
+      "_basis": -16.83,
       "_source": "binance:XAUTUSDT",
-      "close_time": 1796803140000,
-      "delta": 8.018,
+      "delta": 1.213,
       "dir": 1,
-      "end": 1796806500000,
-      "entry": 3773.24,
-      "exit": 3770.13,
-      "fill_time": 1796802900000,
+      "end": 1796822400000,
+      "entry": 3772.71,
+      "fill_time": 1796818800000,
       "lots": 0.01,
-      "observed_at": 1796802907112,
-      "range_high": 3772.49,
-      "range_low": 3770.14,
+      "observed_at": 1796818806502,
+      "range_high": 3772.58,
+      "range_low": 3771.0699999999997,
       "shadow": true,
-      "sl": 3770.13,
-      "status": "sl",
-      "time": 1796802900000,
-      "tp": 3779.43
+      "sl": 3771.06,
+      "status": "open",
+      "time": 1796818800000,
+      "tp": 3776.01
     }
   },
   "flow_continuation_mode": "shadow",
@@ -2596,7 +2594,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796818200000,
+    "checked_close": 1796818800000,
     "last_setup": 1796045400000,
     "records": [
       {
