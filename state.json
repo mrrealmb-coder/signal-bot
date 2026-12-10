@@ -669,7 +669,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1796928000000,
+    "checked_close": 1796928600000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -2786,14 +2786,14 @@
       "dir": -1,
       "entry": 3751.29,
       "expires": 1796944200000,
-      "next_minute": 1796928540000,
+      "next_minute": 1796928600000,
       "seen_at": 1796922618007,
       "sl": 3759.49,
       "status": "pending",
       "time": 1796922600000,
       "tp": 3734.9
     },
-    "checked_close": 1796928000000,
+    "checked_close": 1796928600000,
     "last_setup": 1796922600000,
     "records": [
       {
