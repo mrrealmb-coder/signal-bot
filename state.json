@@ -637,8 +637,27 @@
     "v": 1
   },
   "fib_m10": {
-    "active": null,
-    "checked_close": 1796919600000,
+    "active": {
+      "_basis": -10.68,
+      "_source": "binance:XAUTUSDT",
+      "chats": [
+        "-5078732888"
+      ],
+      "dir": -1,
+      "eligible": true,
+      "entry": 3768.84,
+      "expires": 1797093000000,
+      "impulse_end": 3730.24,
+      "lots": 0.01,
+      "next_minute": 1796920200000,
+      "sent_at": 1796920216421,
+      "sl": 3792.7,
+      "status": "pending",
+      "time": 1796920200000,
+      "tp": 3673.4,
+      "tp_r": 4
+    },
+    "checked_close": 1796920200000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -2708,7 +2727,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796919600000,
+    "checked_close": 1796920200000,
     "last_setup": 1796045400000,
     "records": [
       {
