@@ -625,9 +625,8 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1796880600000,
+    "checked_close": 1796882400000,
     "enabled": true,
-    "error": "basis",
     "new_signal_tp_r": 4,
     "outbox": [],
     "records": [
