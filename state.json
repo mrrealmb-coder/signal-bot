@@ -689,7 +689,7 @@
       "fill_bar": 1797006060000,
       "impulse_end": 3685.48,
       "lots": 0.01,
-      "next_minute": 1797014760000,
+      "next_minute": 1797014820000,
       "sent_at": 1797004819962,
       "sl": 3732.78,
       "status": "filled",
@@ -772,10 +772,12 @@
     "XAUUSD|1m": {
       "_basis": -18.51,
       "_source": "binance:XAUTUSDT",
+      "close_time": 1797014820000,
       "delta": 0.2254,
       "dir": 1,
       "end": 1797017700000,
       "entry": 3724.91,
+      "exit": 3722.4900000000002,
       "fill_time": 1797014100000,
       "lots": 0.01,
       "observed_at": 1797014106843,
@@ -783,7 +785,7 @@
       "range_low": 3722.57,
       "shadow": true,
       "sl": 3722.56,
-      "status": "open",
+      "status": "sl",
       "time": 1797014100000,
       "tp": 3729.37
     }
@@ -2039,6 +2041,19 @@
       "r": 0.56,
       "sl": 3775.27,
       "t": 1797008415149
+    },
+    {
+      "dir": "BUY",
+      "entry": 3724.91,
+      "exit": 3722.49,
+      "how": "SL",
+      "k": "XAUUSD|1m",
+      "m": "flow_continuation_shadow_t",
+      "open": 1797014100000,
+      "pips": -24.2,
+      "r": -1.03,
+      "sl": 3722.56,
+      "t": 1797014827616
     }
   ],
   "ledger": [
@@ -2725,6 +2740,12 @@
       "m": "vp",
       "r": 0.56,
       "t": 1797008415149
+    },
+    {
+      "k": "XAUUSD|1m",
+      "m": "flow_continuation_shadow_t",
+      "r": -1.03,
+      "t": 1797014827616
     }
   ],
   "ledger_start": 1793195530901,
@@ -2890,7 +2911,7 @@
       "expires": 1797022200000,
       "fill_bar": 1797014220000,
       "fill_seen_at": 1797014299741,
-      "next_minute": 1797014760000,
+      "next_minute": 1797014820000,
       "seen_at": 1797000621178,
       "sl": 3734.65,
       "status": "filled",
