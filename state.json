@@ -681,7 +681,7 @@
       "fill_bar": 1797006060000,
       "impulse_end": 3685.48,
       "lots": 0.01,
-      "next_minute": 1797007740000,
+      "next_minute": 1797007800000,
       "sent_at": 1797004819962,
       "sl": 3732.78,
       "status": "filled",
@@ -689,7 +689,7 @@
       "tp": 3642.43,
       "tp_r": 4
     },
-    "checked_close": 1797007200000,
+    "checked_close": 1797007800000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -2863,14 +2863,14 @@
       "dir": -1,
       "entry": 3725.97,
       "expires": 1797022200000,
-      "next_minute": 1797007740000,
+      "next_minute": 1797007800000,
       "seen_at": 1797000621178,
       "sl": 3734.65,
       "status": "pending",
       "time": 1797000600000,
       "tp": 3708.6
     },
-    "checked_close": 1797007200000,
+    "checked_close": 1797007800000,
     "last_setup": 1797000600000,
     "records": [
       {
