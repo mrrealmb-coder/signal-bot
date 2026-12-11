@@ -387,7 +387,7 @@
       "pair": "XAUUSD",
       "px": "PAXGUSDT",
       "sl": 3775.271208487984,
-      "status": "open",
+      "status": "done",
       "tf": "1h",
       "time": 1796922000000
     }
@@ -395,15 +395,15 @@
   "day_announced": true,
   "dtc": {
     "XAUUSD|15m": {
-      "_basis": -15.02,
+      "_basis": -12.35,
       "_source": "binance:XAUTUSDT",
       "dir": -1,
-      "entry": 3774.0,
-      "sent": true,
-      "sl": 3836.27,
-      "status": "open",
-      "time": 1796912100000,
-      "tp": 3649.46
+      "entry": 3764.99,
+      "sent": null,
+      "sl": 3833.6,
+      "status": "skipped",
+      "time": 1796913900000,
+      "tp": 3627.7699999999995
     }
   },
   "dtc_announced": true,
@@ -669,7 +669,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1796932800000,
+    "checked_close": 1796972400000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -1961,6 +1961,32 @@
       "r": -1.0,
       "sl": 3769.74,
       "t": 1796889787485
+    },
+    {
+      "dir": "SELL",
+      "entry": 3774.0,
+      "exit": 3649.46,
+      "how": "TP",
+      "k": "XAUUSD|15m",
+      "m": "dtc",
+      "open": 1796912100000,
+      "pips": 1245.4,
+      "r": 2.0,
+      "sl": 3836.27,
+      "t": 1796972401178
+    },
+    {
+      "dir": "SELL",
+      "entry": 3735.38,
+      "exit": 3662.44,
+      "how": "Өдрийн хаалт",
+      "k": "XAUUSD|1h",
+      "m": "vp_d",
+      "open": 1796922000000,
+      "pips": 729.4,
+      "r": 1.83,
+      "sl": 3775.27,
+      "t": 1796972405469
     }
   ],
   "ledger": [
@@ -2623,6 +2649,18 @@
       "m": "flow_continuation_shadow_t",
       "r": -1.0,
       "t": 1796889787485
+    },
+    {
+      "k": "XAUUSD|15m",
+      "m": "dtc",
+      "r": 2.0,
+      "t": 1796972401178
+    },
+    {
+      "k": "XAUUSD|1h",
+      "m": "vp_d",
+      "r": 1.83,
+      "t": 1796972405469
     }
   ],
   "ledger_start": 1793195530901,
@@ -2780,21 +2818,13 @@
     }
   },
   "smc_m10_shadow": {
-    "active": {
-      "_basis": -13.13,
-      "_source": "binance:XAUTUSDT",
-      "dir": -1,
-      "entry": 3723.46,
-      "expires": 1796950800000,
-      "next_minute": 1796933100000,
-      "seen_at": 1796929218135,
-      "sl": 3735.37,
-      "status": "pending",
-      "time": 1796929200000,
-      "tp": 3699.63
-    },
+    "active": null,
     "checked_close": 1796932800000,
     "last_setup": 1796929200000,
+    "observation_error": {
+      "close": 1796972400000,
+      "reason": "primary_unavailable"
+    },
     "records": [
       {
         "_basis": -11.3,
@@ -2830,6 +2860,20 @@
         "status": "superseded_by_m10",
         "time": 1796922600000,
         "tp": 3734.9
+      },
+      {
+        "_basis": -13.13,
+        "_source": "binance:XAUTUSDT",
+        "decided_at": 1796972408554,
+        "dir": -1,
+        "entry": 3723.46,
+        "expires": 1796950800000,
+        "next_minute": 1796950800000,
+        "seen_at": 1796929218135,
+        "sl": 3735.37,
+        "status": "expired",
+        "time": 1796929200000,
+        "tp": 3699.63
       }
     ],
     "started_at": 1795695372597,
