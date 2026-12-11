@@ -2819,12 +2819,8 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1796932800000,
+    "checked_close": 1796972400000,
     "last_setup": 1796929200000,
-    "observation_error": {
-      "close": 1796972400000,
-      "reason": "primary_unavailable"
-    },
     "records": [
       {
         "_basis": -11.3,
