@@ -770,27 +770,7 @@
     "v": 1
   },
   "fib_m10": {
-    "active": {
-      "_basis": -15.03,
-      "_source": "binance:XAUTUSDT",
-      "chats": [
-        "-5078732888"
-      ],
-      "dir": -1,
-      "eligible": true,
-      "entry": 3700.48,
-      "expires": 1797420600000,
-      "fill_bar": 1797251160000,
-      "impulse_end": 3676.09,
-      "lots": 0.01,
-      "next_minute": 1797252720000,
-      "sent_at": 1797247817495,
-      "sl": 3715.56,
-      "status": "filled",
-      "time": 1797247800000,
-      "tp": 3640.16,
-      "tp_r": 4
-    },
+    "active": null,
     "checked_close": 1797252600000,
     "enabled": true,
     "new_signal_tp_r": 4,
@@ -904,6 +884,32 @@
         "status": "extended",
         "time": 1797241800000,
         "tp": 3661.95,
+        "tp_r": 4
+      },
+      {
+        "_basis": -15.03,
+        "_source": "binance:XAUTUSDT",
+        "chats": [
+          "-5078732888"
+        ],
+        "decided_at": 1797252791550,
+        "dir": -1,
+        "eligible": true,
+        "entry": 3700.48,
+        "exit_bar": 1797252720000,
+        "exit_price": 3715.56,
+        "expires": 1797420600000,
+        "fill_bar": 1797251160000,
+        "gross_r": -1.0,
+        "impulse_end": 3676.09,
+        "lots": 0.01,
+        "net_r": -1.0397877984084882,
+        "next_minute": 1797252720000,
+        "sent_at": 1797247817495,
+        "sl": 3715.56,
+        "status": "sl",
+        "time": 1797247800000,
+        "tp": 3640.16,
         "tp_r": 4
       }
     ],
@@ -2312,6 +2318,19 @@
       "r": -1.0,
       "sl": 3699.29,
       "t": 1797250691825
+    },
+    {
+      "dir": "SELL",
+      "entry": 3700.48,
+      "exit": 3715.56,
+      "how": "SL",
+      "k": "XAUUSD|10m",
+      "m": "fib_m10_t",
+      "open": 1797251160000,
+      "pips": -150.8,
+      "r": -1.0,
+      "sl": 3715.56,
+      "t": 1797252791550
     }
   ],
   "ledger": [
@@ -3058,6 +3077,12 @@
       "m": "smc_d",
       "r": -1.0,
       "t": 1797250691825
+    },
+    {
+      "k": "XAUUSD|10m",
+      "m": "fib_m10_t",
+      "r": -1.0,
+      "t": 1797252791550
     }
   ],
   "ledger_start": 1793195530901,
