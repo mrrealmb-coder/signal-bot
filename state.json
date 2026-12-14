@@ -734,7 +734,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797243000000,
+    "checked_close": 1797243600000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3064,8 +3064,8 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797243000000,
-    "last_setup": 1797235800000,
+    "checked_close": 1797243600000,
+    "last_setup": 1797243600000,
     "records": [
       {
         "_basis": -11.3,
@@ -3150,6 +3150,19 @@
         "status": "superseded_by_m15",
         "time": 1797235800000,
         "tp": 3689.32
+      },
+      {
+        "_basis": -14.85,
+        "_source": "binance:XAUTUSDT",
+        "decided_at": 1797243616954,
+        "dir": -1,
+        "entry": 3692.36,
+        "expires": 1797265200000,
+        "seen_at": 1797243616954,
+        "sl": 3698.22,
+        "status": "m15_occupied",
+        "time": 1797243600000,
+        "tp": 3680.65
       }
     ],
     "started_at": 1795695372597,
