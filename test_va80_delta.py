@@ -134,7 +134,7 @@ class VA80DeltaTests(unittest.TestCase):
             stack.enter_context(patch.object(bot.time, "time", side_effect=lambda: self.now / 1000))
             stack.enter_context(patch.object(bot, "check_entry", return_value=True))
             stack.enter_context(patch.object(bot, "render_chart", return_value=b"chart"))
-            photo = stack.enter_context(patch.object(bot, "try_send_photo", return_value=True))
+            photo = stack.enter_context(patch.object(bot, "try_send_photo", return_value=101))
             send = stack.enter_context(patch.object(bot, "try_send", return_value=True))
 
             state["chat_roles"]["demo-scalp"] = "off"
@@ -146,6 +146,8 @@ class VA80DeltaTests(unittest.TestCase):
             self.assertEqual(bot.main(), 0)
             photo.assert_called_once()
             self.assertEqual(photo.call_args.args[1], "demo-scalp")
+            self.assertTrue(photo.call_args.kwargs["return_id"])
+            self.assertEqual(state["va"][KEY]["entry_ids"], {"demo-scalp": 101})
             self.assertEqual(state["va"][KEY]["time"], FIRST)
             self.assertEqual(state["feed"]["signals"][0]["early_delta"], 2)
 
@@ -161,6 +163,8 @@ class VA80DeltaTests(unittest.TestCase):
         self.assertEqual(len(state["feed"]["signals"]), 1)
         self.assertEqual(state["feed"]["signals"][0]["status"], "sl")
         self.assertEqual(state["history"][0]["early_delta"], 2)
+        replies = [c for c in send.call_args_list if "reply_to" in c.kwargs]
+        self.assertEqual([(c.args[1], c.kwargs["reply_to"]) for c in replies], [("demo-scalp", 101)])
         updates = [call.args[2] for call in send.call_args_list if "Одоогийн төлөв" in call.args[2]]
         self.assertEqual(len(updates), 1)
         self.assertIn("Delta-тай эрт оролт", updates[0])

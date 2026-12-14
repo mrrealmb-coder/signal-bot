@@ -1561,27 +1561,47 @@ def sync_chats(token, state):
         print("Шинэ хүсэлт:", name)
 
 
-def try_send(token, chat_id, text, *, require_ack=False):
+def telegram_ack(response, chat_id, return_id):
+    """A reply target must be a real message in the requested chat, never a boolean."""
+    if not isinstance(response, dict) or response.get("ok") is not True:
+        return None
+    if not return_id:
+        return True
+    message = response.get("result")
+    if not isinstance(message, dict) or not isinstance(message.get("chat"), dict):
+        return None
+    mid = message.get("message_id")
+    if str(message["chat"].get("id")) == str(chat_id) and type(mid) is int and mid > 0:
+        return mid
+    return None
+
+
+def try_send(token, chat_id, text, *, require_ack=False, return_id=False, reply_to=None):
     """With require_ack, None means Telegram did not confirm delivery."""
+    require_ack = require_ack or return_id or reply_to is not None
+    options = {}
+    if reply_to is not None:
+        options["reply_parameters"] = json.dumps({"message_id": reply_to, "allow_sending_without_reply": False})
     try:
-        response = tg(token, "sendMessage", chat_id=chat_id, text=text, disable_web_page_preview="true")
+        response = tg(token, "sendMessage", chat_id=chat_id, text=text, disable_web_page_preview="true", **options)
         if require_ack:
-            return True if response.get("ok") is True else None
+            return telegram_ack(response, chat_id, return_id)
         return True
     except urllib.error.HTTPError as e:
-        print("Илгээж чадсангүй", chat_id, e.code)
+        print("Илгээж чадсангүй", "VA80" if return_id else chat_id, e.code)
         if require_ack and e.code not in (400, 403):
             return None
         return e.code not in (400, 403)
     except Exception as e:  # noqa: BLE001
-        print("Илгээж чадсангүй", chat_id, type(e).__name__ if require_ack else e)
+        print("Илгээж чадсангүй", "VA80" if return_id else chat_id, type(e).__name__ if require_ack else e)
         return None if require_ack else True
 
 
-def try_send_photo(token, chat_id, png, caption, *, require_ack=False):
+def try_send_photo(token, chat_id, png, caption, *, require_ack=False, return_id=False):
     """Зурагтай мэдэгдэл (multipart). Тайлбар 1024 тэмдэгтээс урт бол зургийг богино тайлбартай, текстийг тусад нь."""
+    require_ack = require_ack or return_id
     if require_ack and len(caption) > 1024:
-        return try_send(token, chat_id, caption, require_ack=True)
+        return try_send(token, chat_id, caption, require_ack=True, return_id=return_id)
     short = caption if len(caption) <= 1024 else caption.split("\n")[0]
     boundary = "----signalbot" + str(int(time.time() * 1000))
     parts = []
@@ -1596,16 +1616,16 @@ def try_send_photo(token, chat_id, png, caption, *, require_ack=False):
         with urllib.request.urlopen(req, timeout=30) as res:
             body = res.read()
         if require_ack:
-            return True if json.loads(body).get("ok") is True else None
+            return telegram_ack(json.loads(body), chat_id, return_id)
     except urllib.error.HTTPError as e:
-        print("Зураг илгээж чадсангүй", chat_id, e.code)
+        print("Зураг илгээж чадсангүй", "VA80" if return_id else chat_id, e.code)
         if require_ack:
             if e.code == 400:  # Telegram explicitly rejected the photo, so a text fallback is safe.
-                return try_send(token, chat_id, caption, require_ack=True)
+                return try_send(token, chat_id, caption, require_ack=True, return_id=return_id)
             return False if e.code == 403 else None
         return None if e.code == 400 else e.code != 403   # 400 → текстээр илгээнэ
     except Exception as e:  # noqa: BLE001
-        print("Зураг илгээж чадсангүй", chat_id, type(e).__name__ if require_ack else e)
+        print("Зураг илгээж чадсангүй", "VA80" if return_id else chat_id, type(e).__name__ if require_ack else e)
         return None
     if short != caption:
         return try_send(token, chat_id, caption)
@@ -2048,7 +2068,7 @@ def va80_message(pair_key, tf, P, price):
     confirmation = (f"эхний M15 лаа VA дотор хаагдлаа · Эрт оролт · PAXG Delta {delta:+.2f}"
                     if delta is not None else f"дараалан {VA80['need']} M15 лаа VA дотор хаагдлаа")
     lines = [
-        f"🧪 VA 80% · {'🟢 BUY' if d == 1 else '🔴 SELL'}",
+        f"🧪 VA 80% · {'🟢 BUY' if d == 1 else '🔴 SELL'} · {fmt_p(P['entry'], dec)} · {fmt_time(P['time'])[-5:]}",
         f"{PAIRS[pair_key]['name']} · {TF[tf][4]}",
         f"Өмнөх өдрийн Value Area: VAL {fmt_p(va['val'], dec)} · POC {fmt_p(va['poc'], dec)} · VAH {fmt_p(va['vah'], dec)}",
         f"Үнэ VA-гаас {'доош' if d == 1 else 'дээш'} гарч ({fmt_p(P['ext'], dec)} хүрээд) буцаж "
@@ -2070,7 +2090,8 @@ def va80_message(pair_key, tf, P, price):
 
 def va80_close_text(pair_key, tf, rec, out, r):
     dec = PAIRS[pair_key]["dec"]
-    h = head(pair_key, tf, rec["dir"])
+    h = (f"{head(pair_key, tf, rec['dir'])}\n"
+         f"Оролт {fmt_p(rec['entry'], dec)} · {fmt_time(rec['time'])} (УБ)")
     t = fmt_time(out["close_time"])[-5:]
     if out["status"] == "tp":
         return f"🧪 🎯 VA 80% TP хүрсэн · {h}\nTP {fmt_p(out['exit'], dec)} ({t}). Ашиг ≈ {r:+.1f}R"
@@ -2419,7 +2440,7 @@ def entry_status(slot, now_ms):
     return text
 
 
-def update_text(config, state, now_ms, inspect):
+def update_text(config, state, now_ms, inspect, *, recipient=None):
     """Хүсэлт гарсан үеийн өгөгдлөөр төлөвийг тайлбарлана; дохио илгээх/төлөв солихгүй."""
     names = {"smc": "🧠 SMC", "smc_retest": "🧪 SMC M5 ретест", "vp": "📦 Volume Profile", "amd": "⚡ AMD", "va80": "🧪 VA 80%",
              "ema": "📊 EMA", "st": "📈 Supertrend", "dtc": "🧪 DTC", "flow_continuation": "🧪 M1 үргэлжлэл"}
@@ -2467,6 +2488,11 @@ def update_text(config, state, now_ms, inspect):
                     out.append("• Шинэ дохио гараагүй — аргын оролтын нөхцөл, чигийн шүүлтүүр бүрдээгүй.")
                     continue
                 status = P.get("status", "open")
+                if method == "va80" and state.get("chat_roles", {}).get(str(recipient)) == "scalp":
+                    prior = state.get("va", {}).get(f"{pair}|{tf}", {})
+                    if prior.get("time") != P["time"] or str(recipient) not in prior.get("entry_ids", {}):
+                        out.append(f"• {fmt_time(P['time'])} · Энэ чатад оролтын мэдэгдэл баталгаажаагүй.")
+                        continue
                 if pair == 'XAUUSD' and method in ('smc', 'vp', 'amd', 'va80', 'dtc') and status in ('open', 'filled', 'pending'):
                     bucket = {'amd': 'scalp', 'va80': 'va'}.get(method, method)
                     prior = state.get(bucket, {}).get(f'{pair}|{tf}', {})
@@ -3094,6 +3120,32 @@ def main():
                 print("  → AMD scalp дохио илгээлээ")
             scal[key] = {k: P.get(k) for k in ("time", "dir", "entry", "sl", "tp", "limit_time", "status", "sent", "shadow", "confirmation_version", "setup_time", "_source", "_basis")}
 
+    def publish_va80(key, rec, now_ms, recipients, text, png=None, *, retry=False):
+        """Only acknowledged Scalp entries own a feed row and may receive a close."""
+        pending = []
+        for cid in sorted(recipients):
+            if cid in rec["entry_ids"]:
+                continue
+            mid = (try_send_photo(token, cid, png, text, return_id=True) if png else
+                   try_send(token, cid, text, return_id=True))
+            if type(mid) is int and mid > 0:
+                rec["entry_ids"][cid] = mid
+                if not rec["sent"]:
+                    rec["sent"] = True
+                    feed_put(state, "va", key, rec, "open", "market", "scalp", now_ms)
+                save_state(state)
+            elif mid is None and not retry:
+                pending.append(cid)
+        # One text retry on the next poll, only for the original recipients and levels.
+        window = VA80["early_fresh_ms"] if "early_delta" in rec else 5 * 60_000
+        until = min(rec["end"], rec["time"] + window, now_ms + 120_000)
+        if pending and now_ms < until:
+            reminder = "🔁 Ижил дохионы давтан мэдэгдэл · давхар оролт бүү хийгээрэй.\n"
+            rec["retry"] = {"chats": pending, "until": until, "text": reminder + text}
+        elif not rec["sent"]:
+            rec["status"] = "unconfirmed"
+        print(f"  → VA 80% Telegram баталсан чат: {len(rec['entry_ids'])}")
+
     def track_va80(key, w, now_ms):
         """🧪 VA 80%: PAXG 1 цаг (VA) + PAXG 15 минут (дохио), зах зээлийн цагаар шүүнэ. ⚡ Scalp чатад илгээнэ."""
         if ("vp_1h", VP["sym"]) not in cache:
@@ -3103,46 +3155,62 @@ def main():
             raw = fetch_binance(VP["sym"], "15m")
             cache[("va_15m", VP["sym"])] = [b for b in raw if market_open(b["ct"] + 1 - 900000)]
         hb, qb = cache[("vp_1h", VP["sym"])], cache[("va_15m", VP["sym"])]
+        state["va80_delivery"] = "scalp-reply-v1"
         vs = state.setdefault("va", {})
+        allowed = {str(cid) for cid in chats if roles.get(str(cid)) == "scalp"}
         rec = vs.get(key)
         if rec and rec.get("status") == "open":
             out = va80_outcome(rebase(qb, rec), rec, now_ms)
+            retry = rec.pop("retry", None)
             if out:
                 r = (out["exit"] - rec["entry"]) * rec["dir"] / abs(rec["entry"] - rec["sl"])
                 if rec.get("sent"):
-                    send(va80_close_text(w["pair"], w["tf"], rec, out, r), "scalp")
+                    # Old sent flags do not prove which chat received the entry.
+                    text = va80_close_text(w["pair"], w["tf"], rec, out, r)
+                    for cid, entry_id in rec.get("entry_ids", {}).items():
+                        if cid not in allowed or type(entry_id) is not int or entry_id <= 0:
+                            continue
+                        mid = try_send(token, cid, text, return_id=True, reply_to=entry_id)
+                        if type(mid) is int and mid > 0:
+                            rec.setdefault("close_ids", {})[cid] = mid
+                    print(f"  → VA 80% хаалтын баталгаа: {len(rec.get('close_ids', {}))}")
                     record(state, "va_t", key, r, rec, out["exit"], out["status"])
                     feed_put(state, "va", key, rec, out["status"], now_ms=now_ms, exit_px=out["exit"],
                              close_time=out.get("close_time"))
                 rec["status"] = out["status"]
                 print(f"  → VA 80% позиц хаагдлаа ({out['status']}, {r:+.2f}R)")
+            elif retry:
+                if now_ms < retry["until"]:
+                    publish_va80(key, rec, now_ms, allowed.intersection(retry["chats"]), retry["text"], retry=True)
+                elif not rec["sent"]:
+                    rec["status"] = "unconfirmed"
         P = stamp_basis(va80_signal(hb, qb, now_ms, early_delta=w.get("va80_early_delta") and market_open(now_ms)), qb)
         print(f"{key}: 🧪 VA 80% {('BUY' if P['dir'] == 1 else 'SELL') + ' ' + fmt_time(P['time']) if P else 'дохио алга'}")
         if P and rec and rec.get("sent") and va80_session(rec["time"]) == va80_session(P["time"]):
             return  # The first published setup owns the session, even after SL/TP.
         if P and (not rec or rec.get("time") != P["time"]) and not (rec and rec.get("status") == "open"):
             P.update(va80_outcome(qb, P, now_ms))
-            P["sent"] = False
-            if P["age"] > VA80["fresh_bars"] or P["status"] != "open":
+            candidate = {k: P[k] for k in ("time", "dir", "entry", "sl", "tp", "end", "status",
+                                           "early_delta", *BASIS_KEYS) if k in P}
+            candidate.update(sent=False, entry_ids={})
+            if P["age"] > VA80["fresh_bars"] or P["status"] != "open" or now_ms >= P["end"]:
                 print("  (хуучин эсвэл аль хэдийн хаагдсан тул илгээхгүй, зөвхөн тэмдэглэв)")
-            else:
-                if not check_entry(state, 'va80', key, P, now_ms):
-                    return
-                closed = [b for b in qb if b["ct"] < now_ms]
-                ds = (day_key(closed[-1], 900000)) * 86400000 - 2 * 3600000
-                png = render_chart(closed, 900000, chart_title(w, "VA 80%", P["dir"]), P, "vp",
-                                   {"va": P["va"], "day_start": ds, "dec": PAIRS[w["pair"]]["dec"]}, n_before=40)
-                sent = send(va80_message(w["pair"], w["tf"], P, closed[-1]["c"]) + flow_line('va80', key, P),
-                            "scalp", photo=png, require_ack="early_delta" in P)
-                if "early_delta" in P and not sent:
-                    return
-                P["sent"] = True
-                feed_put(state, "va", key, P, "open", "market", "scalp", now_ms)
-                print("  → 🧪 VA 80% дохио илгээлээ")
-            vs[key] = {k: P.get(k) for k in ("time", "dir", "entry", "sl", "tp", "end", "status", "sent")}
-            vs[key].update({k: P[k] for k in BASIS_KEYS if k in P})
-            if "early_delta" in P:
-                vs[key]["early_delta"] = P["early_delta"]
+                vs[key] = candidate
+                return
+            if not allowed:
+                if "early_delta" not in P:
+                    candidate["status"] = "unconfirmed"
+                    vs[key] = candidate  # A later role change must not replay a market entry.
+                return
+            if not check_entry(state, 'va80', key, P, now_ms):
+                return
+            closed = [b for b in qb if b["ct"] < now_ms]
+            ds = day_key(closed[-1], 900000) * 86400000 - 2 * 3600000
+            png = render_chart(closed, 900000, chart_title(w, "VA 80%", P["dir"]), P, "vp",
+                               {"va": P["va"], "day_start": ds, "dec": PAIRS[w["pair"]]["dec"]}, n_before=40)
+            text = va80_message(w["pair"], w["tf"], P, closed[-1]["c"]) + flow_line('va80', key, P)
+            vs[key] = candidate
+            publish_va80(key, candidate, now_ms, allowed, text, png)
 
     def track_dtc(key, w, bars, now_ms, ct=False):
         bucket = "dtc_ct" if ct else "dtc"
@@ -3526,7 +3594,7 @@ def main():
                     bars = profile_bars("15m")
                     prior = state.get("va", {}).get(f"{pair}|{tf}")
                     closed = [b for b in bars if b["ct"] < now_ms]
-                    if prior and prior.get("sent") and (prior.get("status") == "open" or (
+                    if prior and (prior.get("sent") or prior.get("retry")) and (prior.get("status") == "open" or (
                             closed and va80_session(prior["time"]) == day_key(closed[-1], VA80_STEP_MS))):
                         P = dict(prior)
                     else:
@@ -3571,8 +3639,8 @@ def main():
             direction = sma_trend_fn(get_daily_for(pair))(now_ms) if method in ("smc", "vp", "amd") else None
             return bars, P, direction
 
-        reply = update_text(config, state, now_ms, inspect_update)
         for cid in update_requests:
+            reply = update_text(config, state, now_ms, inspect_update, recipient=cid)
             # Команд ирсэн чатад л хариулна; бусад чатад мэдэгдэл түгээхгүй.
             for start in range(0, len(reply), 3500):
                 try_send(token, cid, reply[start:start + 3500])
