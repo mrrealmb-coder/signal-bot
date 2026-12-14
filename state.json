@@ -63,6 +63,19 @@
       "verdict": "allow",
       "version": "xau-auction-v1"
     },
+    "amd|XAUUSD|5m|1797253200000|-1": {
+      "cut": 1797253200000,
+      "entry": 3709.71,
+      "high": 3695.44,
+      "low": 3690.83,
+      "pattern": "neutral",
+      "side": 0,
+      "sl": 3716.9504630307624,
+      "source": "PAXGUSDT",
+      "tp": 3704.349073938475,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
+    },
     "dtc|XAUUSD|15m|1796142600000|-1": {
       "cut": 1796142600000,
       "entry": 3602.99,
@@ -765,13 +778,31 @@
         "tf": "15m",
         "tp": 3680.91,
         "updated": 1797250686797
+      },
+      {
+        "chat": "scalp",
+        "dir": "SELL",
+        "entry": 3709.71,
+        "expires": 1797274500000,
+        "id": "amd|XAUUSD|5m|1797253200000",
+        "lots": 0.01,
+        "method": "amd",
+        "name": "⚡ AMD",
+        "order": "market",
+        "pair": "XAUUSD",
+        "signal_time": 1797253200000,
+        "sl": 3716.95,
+        "status": "open",
+        "tf": "5m",
+        "tp": 3704.35,
+        "updated": 1797253206078
       }
     ],
     "v": 1
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797252600000,
+    "checked_close": 1797253200000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3141,19 +3172,19 @@
   "report_week": "2026-W51",
   "scalp": {
     "XAUUSD|5m": {
-      "_basis": -14.84,
+      "_basis": -15.19,
       "_source": "binance:XAUTUSDT",
       "confirmation_version": 1,
       "dir": -1,
-      "entry": 3652.6400000000003,
-      "limit_time": 1796407800000,
-      "sent": false,
-      "setup_time": 1796386200000,
-      "shadow": true,
-      "sl": 3658.991673538773,
-      "status": "tp",
-      "time": 1796386500000,
-      "tp": 3648.1866529224553
+      "entry": 3709.71,
+      "limit_time": 1797274500000,
+      "sent": true,
+      "setup_time": 1797252900000,
+      "shadow": null,
+      "sl": 3716.9504630307624,
+      "status": "open",
+      "time": 1797253200000,
+      "tp": 3704.349073938475
     }
   },
   "smc": {
@@ -3238,7 +3269,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797252600000,
+    "checked_close": 1797253200000,
     "last_setup": 1797243600000,
     "records": [
       {
