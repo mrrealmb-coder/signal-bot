@@ -229,6 +229,19 @@
       "verdict": "allow",
       "version": "xau-auction-v1"
     },
+    "smc|XAUUSD|15m|1797236100000|-1": {
+      "cut": 1797236100000,
+      "entry": 3707.9500000000003,
+      "high": 3677.95,
+      "low": 3676.13,
+      "pattern": "acceptance",
+      "side": -1,
+      "sl": 3717.549104370262,
+      "source": "PAXGUSDT",
+      "tp": 3688.751791259477,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
+    },
     "va80|XAUUSD|15m|1795393800000|-1": {
       "cut": 1795393800000,
       "entry": 3575.02,
@@ -396,6 +409,22 @@
   },
   "ct_announced": true,
   "day": {
+    "smc|XAUUSD|15m": {
+      "_basis": -15.63,
+      "_source": "binance:XAUTUSDT",
+      "copy": true,
+      "cut": 1797284700000,
+      "dir": -1,
+      "entry": 3707.95,
+      "kind": "day",
+      "led": "smc_d",
+      "pair": "XAUUSD",
+      "px": null,
+      "sl": 3717.55,
+      "status": "pending",
+      "tf": "15m",
+      "time": 1797236100000
+    },
     "vp|XAUUSD|1h": {
       "_basis": -20.03,
       "_source": "binance:PAXGUSDT",
@@ -681,6 +710,24 @@
         "tf": "15m",
         "tp": 3683.0,
         "updated": 1797210005731
+      },
+      {
+        "chat": "day",
+        "dir": "SELL",
+        "entry": 3707.95,
+        "expires": 1797257700000,
+        "id": "smc|XAUUSD|15m|1797236100000",
+        "lots": 0.01,
+        "method": "smc",
+        "name": "🧠 SMC",
+        "order": "limit",
+        "pair": "XAUUSD",
+        "signal_time": 1797236100000,
+        "sl": 3717.55,
+        "status": "pending",
+        "tf": "15m",
+        "tp": 3688.75,
+        "updated": 1797236106136
       }
     ],
     "v": 1
@@ -2902,39 +2949,39 @@
     "XAUUSD|15m": {
       "dir": -1,
       "frozen": {
-        "_basis": -3.7,
+        "_basis": -15.63,
         "_frozen_version": 1,
         "_source": "binance:XAUTUSDT",
-        "close_time": 1796155200000,
+        "close_time": null,
         "ct": false,
         "dir": -1,
-        "entry": 3606.37,
-        "expires": 1796170500000,
-        "fill_time": 1796149800000,
+        "entry": 3707.95,
+        "expires": 1797257700000,
+        "fill_time": null,
         "fvg": [
-          3602.5899999999997,
-          3603.22
+          3707.6400000000003,
+          3707.9500000000003
         ],
         "htf_tf": "1h",
         "kind": "BOS",
-        "level": 3598.7,
-        "level_time": 1796142600000,
+        "level": 3700.65,
+        "level_time": 1797222600000,
         "ob": [
-          3606.37,
-          3613.6
+          3707.9500000000003,
+          3716.1600000000003
         ],
         "ob_mid": false,
-        "ob_time": 1796145300000,
-        "sl": 3615.36,
+        "ob_time": 1797232500000,
+        "sl": 3717.55,
         "sma": true,
-        "status": "sl",
+        "status": "pending",
         "test": false,
-        "time": 1796148900000,
-        "tp": 3588.39
+        "time": 1797236100000,
+        "tp": 3688.75
       },
       "sent": true,
-      "status": "sl",
-      "time": 1796148900000
+      "status": "pending",
+      "time": 1797236100000
     },
     "XAUUSD|1h": {
       "dir": -1,
@@ -2957,19 +3004,7 @@
     }
   },
   "smc_m10_shadow": {
-    "active": {
-      "_basis": -15.63,
-      "_source": "binance:XAUTUSDT",
-      "dir": -1,
-      "entry": 3707.95,
-      "expires": 1797257400000,
-      "next_minute": 1797236040000,
-      "seen_at": 1797235815938,
-      "sl": 3717.27,
-      "status": "pending",
-      "time": 1797235800000,
-      "tp": 3689.32
-    },
+    "active": null,
     "checked_close": 1797235800000,
     "last_setup": 1797235800000,
     "records": [
@@ -3042,6 +3077,20 @@
         "stress_r": -1.103686635944697,
         "time": 1797000600000,
         "tp": 3708.6
+      },
+      {
+        "_basis": -15.63,
+        "_source": "binance:XAUTUSDT",
+        "decided_at": 1797236122835,
+        "dir": -1,
+        "entry": 3707.95,
+        "expires": 1797257400000,
+        "next_minute": 1797236100000,
+        "seen_at": 1797235815938,
+        "sl": 3717.27,
+        "status": "superseded_by_m15",
+        "time": 1797235800000,
+        "tp": 3689.32
       }
     ],
     "started_at": 1795695372597,
