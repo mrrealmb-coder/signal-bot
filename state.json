@@ -418,6 +418,19 @@
       "sl": 3747.555716122533,
       "tp": 3623.172851632401,
       "verdict": "expired"
+    },
+    "vp|XAUUSD|1h|1797267600000|-1": {
+      "cut": 1797267600000,
+      "entry": 3663.79,
+      "high": 3647.93,
+      "low": 3645.56,
+      "pattern": "neutral",
+      "side": 0,
+      "sl": 3690.8977121129706,
+      "source": "PAXGUSDT",
+      "tp": 3582.4668636610886,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
     }
   },
   "chat_ids": [
@@ -452,20 +465,20 @@
       "time": 1797244200000
     },
     "vp|XAUUSD|1h": {
-      "_basis": -20.03,
+      "_basis": -16.86,
       "_source": "binance:PAXGUSDT",
       "copy": false,
-      "cut": 1797025500000,
+      "cut": 1797284700000,
       "dir": -1,
-      "entry": 3716.46,
+      "entry": 3663.79,
       "kind": "day",
       "led": "vp_d",
       "pair": "XAUUSD",
       "px": "PAXGUSDT",
-      "sl": 3747.555716122533,
-      "status": "done",
+      "sl": 3690.8977121129706,
+      "status": "open",
       "tf": "1h",
-      "time": 1796997600000
+      "time": 1797267600000
     }
   },
   "day_announced": true,
@@ -802,13 +815,31 @@
         "tf": "5m",
         "tp": 3704.35,
         "updated": 1797253386365
+      },
+      {
+        "chat": "day",
+        "dir": "SELL",
+        "entry": 3663.79,
+        "expires": null,
+        "id": "vp|XAUUSD|1h|1797267600000",
+        "lots": 0.01,
+        "method": "vp",
+        "name": "📦 VP",
+        "order": "market",
+        "pair": "XAUUSD",
+        "signal_time": 1797267600000,
+        "sl": 3690.9,
+        "status": "open",
+        "tf": "1h",
+        "tp": 3582.47,
+        "updated": 1797267606572
       }
     ],
     "v": 1
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797267000000,
+    "checked_close": 1797267600000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3330,7 +3361,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797267000000,
+    "checked_close": 1797267600000,
     "last_setup": 1797243600000,
     "records": [
       {
@@ -3547,15 +3578,15 @@
       "tp": 103.7377539190972
     },
     "XAUUSD|1h": {
-      "_basis": -20.03,
+      "_basis": -16.86,
       "_source": "binance:PAXGUSDT",
       "dir": -1,
-      "entry": 3716.46,
+      "entry": 3663.79,
       "sent": true,
-      "sl": 3747.555716122533,
-      "status": "time",
-      "time": 1796997600000,
-      "tp": 3623.172851632401
+      "sl": 3690.8977121129706,
+      "status": "open",
+      "time": 1797267600000,
+      "tp": 3582.4668636610886
     }
   },
   "vp_announced": true,
@@ -3583,7 +3614,11 @@
   },
   "vp_ct_announced": true,
   "vp_scalp": {
-    "receipts": {},
+    "receipts": {
+      "vp|XAUUSD|1h|1797267600000": {
+        "-5078732888": "open"
+      }
+    },
     "since": 1796377920000
   }
 }
