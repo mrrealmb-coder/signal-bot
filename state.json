@@ -703,8 +703,10 @@
     "signals": [
       {
         "chat": "day",
+        "close_time": 1797260399999,
         "dir": "SELL",
         "entry": 3716.46,
+        "exit": 3685.02,
         "expires": null,
         "id": "vp|XAUUSD|1h|1796997600000",
         "lots": 0.01,
@@ -712,12 +714,13 @@
         "name": "📦 VP",
         "order": "market",
         "pair": "XAUUSD",
+        "r": 1.01,
         "signal_time": 1796997600000,
         "sl": 3747.56,
-        "status": "open",
+        "status": "time",
         "tf": "1h",
         "tp": 3623.17,
-        "updated": 1797008406452
+        "updated": 1797260406399
       },
       {
         "chat": "scalp",
@@ -805,7 +808,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797259800000,
+    "checked_close": 1797260400000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -2378,6 +2381,19 @@
       "r": 0.74,
       "sl": 3716.95,
       "t": 1797253392100
+    },
+    {
+      "dir": "SELL",
+      "entry": 3716.46,
+      "exit": 3685.02,
+      "how": "Хугацаа дууссан",
+      "k": "XAUUSD|1h",
+      "m": "vp",
+      "open": 1796997600000,
+      "pips": 314.4,
+      "r": 1.01,
+      "sl": 3747.56,
+      "t": 1797260413462
     }
   ],
   "ledger": [
@@ -3136,6 +3152,12 @@
       "m": "amd_s",
       "r": 0.74,
       "t": 1797253392100
+    },
+    {
+      "k": "XAUUSD|1h",
+      "m": "vp",
+      "r": 1.01,
+      "t": 1797260413462
     }
   ],
   "ledger_start": 1793195530901,
@@ -3291,7 +3313,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797259800000,
+    "checked_close": 1797260400000,
     "last_setup": 1797243600000,
     "records": [
       {
@@ -3514,7 +3536,7 @@
       "entry": 3716.46,
       "sent": true,
       "sl": 3747.555716122533,
-      "status": "open",
+      "status": "time",
       "time": 1796997600000,
       "tp": 3623.172851632401
     }
