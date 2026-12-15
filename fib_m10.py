@@ -89,7 +89,7 @@ def advance(p, tape, replacement):
                 if extended(p, low, high):
                     return 'uncertain' if hit else 'extended'
                 if hit:
-                    if u < p['sent_at']:
+                    if u < (p['observed_at'] if p.get('shadow') else p['sent_at']):
                         return 'uncertain'
                     p.update(status='filled', fill_bar=u)
             if p['status'] == 'filled':
@@ -150,7 +150,7 @@ def exit_text(p, reason):
 
 
 def poll(j, enabled, basis_record, market_open, load_ten, load_minute, clock, lots,
-         recipients, deliver, persist, record, fmt, lot_line):
+         recipients, deliver, persist, record, fmt, lot_line, *, shadow=False):
     """One independent lane. Never post an old setup, even when Actions restarts."""
     now = clock()
     close = now // TEN * TEN
@@ -158,7 +158,8 @@ def poll(j, enabled, basis_record, market_open, load_ten, load_minute, clock, lo
         j.update(started_at=now, checked_close=close, records=[], active=None)
     j['enabled'] = enabled
     j['new_signal_tp_r'] = TP_R
-    recipients = set(recipients)
+    j['shadow'] = shadow
+    recipients = set() if shadow else set(recipients)
     def flush():
         for item in list(j.get('outbox', [])):
             cid = item['chat']
@@ -206,7 +207,7 @@ def poll(j, enabled, basis_record, market_open, load_ten, load_minute, clock, lo
             if reason:
                 p.update(status=reason, decided_at=now)
                 if reason in ('sl', 'tp'):
-                    record(METHOD, KEY, p['gross_r'], dict(p, time=p['fill_bar']), p['exit_price'], reason)
+                    record("fib_m10_shadow_t" if p.get("shadow") else METHOD, KEY, p['gross_r'], dict(p, time=p['fill_bar']), p['exit_price'], reason)
                 j['records'].append(p)
                 del j['records'][:-250]
                 j['active'] = None
@@ -226,13 +227,18 @@ def poll(j, enabled, basis_record, market_open, load_ten, load_minute, clock, lo
         j['checked_close'] = close
         j.pop('error', None)
     if (not new or not enabled or not fresh_basis or j['active'] or j.get('outbox')
-            or not recipients or not market_open(now) or not 0 <= now-close < 90_000):
+            or (not recipients and not shadow) or not market_open(now) or not 0 <= now-close < 90_000):
         return
     for u in range(close, tape.current+1, MINUTE):
         _, low, high = tape.prices(u, new['_basis'])
         if touched(new, low, high) or extended(new, low, high):
             return
     new.update(lots=lots, status='pending', chats=[], next_minute=tape.current)
+    if shadow:
+        new.update(shadow=True, observed_at=now)
+        j['active'] = new
+        persist()
+        return
     message = entry_text(new, fmt, lot_line)
     # Persist the opportunity watermark first. An unacknowledged request is never retried as a new entry.
     persist()

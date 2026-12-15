@@ -79,6 +79,22 @@ class TelegramM10Integration(unittest.TestCase):
         self.assertEqual(self.state['feed'], [])
         self.assertEqual(self.state['ledger'], [])
 
+    def test_muted_primary_records_stop_without_broadcast(self):
+        self.config["smc_shadow"] = True
+        self.watch.update(smc_retest=False, smc_m10_shadow=False)
+        self.state["chat_roles"]["test-chat"] = "scalp"
+        setup = dict(time=self.now, status="pending", kind="BOS", dir=1, entry=100., sl=98., tp=104.)
+        with patch.object(bot, "check_entry", return_value=True), patch.object(bot, "select_smc",
+                side_effect=[setup, dict(setup, status="sl")]), patch.object(bot, "freeze_smc", return_value=setup):
+            self.poll()
+            self.assertTrue(self.state["smc"]["XAUUSD|15m"]["shadow"])
+            self.now += MINUTE
+            self.assertEqual(bot.main(), 0)
+        self.assertEqual(self.state["ledger"][0]["m"], "smc_shadow_t")
+        self.assertEqual(self.state["ledger"][0]["r"], -1)
+        self.send.assert_not_called()
+        self.photo.assert_not_called()
+
     def test_next_close_only_creates_one_shadow_limit_while_primary_is_clear(self):
         self.poll()
         self.structure.assert_called_once()

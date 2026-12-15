@@ -2115,7 +2115,8 @@ def dtc_close_text(pair_key, tf, rec, out):
 
 # ---------------------------------------------------------------- Тайлан (арилжаа бүрийн R-ийг тоолно)
 
-METHOD_NAMES = {fib_m10.METHOD: fib_m10.LABEL, "ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "📈 Supertrend", "dtc": "🧪 DTC",
+METHOD_NAMES = {"smc_shadow_t": "🧪 SMC shadow", "fib_m10_shadow_t": "🧪 Auto Fib M10 shadow",
+                "smc_retest_shadow_t": "🧪 SMC M5 shadow", fib_m10.METHOD: fib_m10.LABEL, "ema": "📊 EMA", "smc": "🧠 SMC", "vp": "📦 VP", "st": "📈 Supertrend", "dtc": "🧪 DTC",
                 "smc_ct": "⚠️ SMC эсрэг", "vp_ct": "⚠️ VP эсрэг", "st_ct": "⚠️ Supertrend эсрэг",
                 "dtc_ct": "⚠️ DTC эсрэг", "st_t": "🧪 Supertrend", "smc_t": "🧪 SMC",
                 "smc_d": "📅 SMC day", "vp_d": "📅 VP day", "st_d": "📅 Supertrend day", "amd_s": "⚡ AMD scalp",
@@ -2451,7 +2452,8 @@ def update_text(config, state, now_ms, inspect, *, recipient=None):
               "data_gap": "Үнийн өгөгдөл тасарсан тул хаалт тодорхойгүй"}
     out = [f"📍 Одоогийн төлөв · {fmt_time(now_ms)} (УБ)"]
     if config.get("fib_m10") or state.get("fib_m10", {}).get("active"):
-        out.append(fib_m10.status(state.get("fib_m10", {}), fmt_time))
+        out.append("Auto Fib M10 · Shadow" if config.get("fib_m10_shadow") else
+                   fib_m10.status(state.get("fib_m10", {}), fmt_time))
     if "gold_lots" in state:
         out.append(f"Алтны шинэ дохионы хэмжээ · {state['gold_lots']:.2f} лот")
     for w in config.get("watch", []):
@@ -2467,6 +2469,9 @@ def update_text(config, state, now_ms, inspect, *, recipient=None):
             out.append("ℹ️ Зах зээлийн амралтын цаг. Шинэ брокерын лаа хүлээж байна.")
         methods = [m for m in names if w.get(m, m in ("ema", "smc"))]
         for method in methods:
+            if method in ("smc", "smc_retest") and config.get("smc_shadow"):
+                out.append(f"{names[method]} · Shadow")
+                continue
             if method == "flow_continuation" and w.get("flow_continuation_shadow"):
                 out.append(f"{names[method]} · Shadow горим · Үр дүнг бүртгэж байна.")
                 continue
@@ -2594,6 +2599,8 @@ def main():
     state.setdefault("st", {})
     state.setdefault("dtc", {})
     state['auction_policy'] = {'version': 'xau-auction-v1', 'source': 'PAXGUSDT', 'methods': ['smc', 'vp', 'amd', 'va80', 'dtc']}
+    smc_shadow = config.get("smc_shadow") is True
+    state["smc_shadow"] = smc_shadow
     state.pop("sent", None)
 
     sync_chats(token, state)
@@ -2887,6 +2894,10 @@ def main():
             elif S["status"] in ("pending", "filled"):
                 if w['pair'] == 'XAUUSD':
                     S = freeze_smc(S, bars, PAIRS[w['pair']]['dec'])
+                if smc_shadow:
+                    state[bucket][key] = dict(time=S["time"], dir=S["dir"], status=S["status"],
+                                              sent=False, shadow=True, frozen=S)
+                    return
                 cancel_prev = None
                 if rec and rec.get("status") == "pending":
                     cancel_prev = "BUY" if rec.get("dir") == 1 else "SELL"
@@ -2918,8 +2929,17 @@ def main():
             state[bucket][key] = {"time": S["time"], "dir": S["dir"], "status": S["status"]}
             return
         if S["status"] != rec.get("status"):
+            if rec.get("shadow"):
+                if S["status"] in ("tp", "sl"):
+                    win = S["status"] == "tp"
+                    record(state, "smc_shadow_t", key, SMC["tp_r"] if win else -1.0,
+                           S, S["tp"] if win else S["sl"], S["status"])
+                rec.update(status=S["status"], frozen=S)
+                return
             msg = ct_tag(smc_transition(w["pair"], w["tf"], S, rec.get("status")), ct)
             dopen = None if ct else day_open(bucket, key, S["time"])
+            if smc_shadow:
+                msg = None
             if msg and scalp:
                 if dopen and rec.get("sent"):   # өдрийн хаалтаар хаасны дараах мэдэгдлийг Scalp чатад илгээхгүй
                     send(msg, "scalp")
@@ -3369,7 +3389,9 @@ def main():
         positions = state.setdefault("smc_retest", {})
         current = positions.get(key, {})
         if current.get("status") == "open" and not settle_scalp(
-                current, get_bars("XAUUSD", "1m"), now_ms, "smc_retest_t", "XAUUSD|5m"):
+                current, get_bars("XAUUSD", "1m"), now_ms,
+                "smc_retest_shadow_t" if current.get("shadow") else "smc_retest_t", "XAUUSD|5m",
+                notify=not (smc_shadow or current.get("shadow"))):
             return
         if not w.get("smc_retest") or not market_open(now_ms):
             return
@@ -3394,11 +3416,12 @@ def main():
                    f"{scalp_bound_line(plan)}\n"
                    f"Хугацааны хаалт {fmt_time(plan['end'])} (УБ)\n"
                    "XAUTUSDT өгөгдлөөр тооцсон жишиг үнэ · H1 ба 200 өдрийн чигийн эсрэг туршилт.")
-        if send(message, "scalp", require_ack=True):
+        if smc_shadow or send(message, "scalp", require_ack=True):
+            plan["shadow"] = smc_shadow
             plan["lots"] = GOLD_LOTS
             positions[key] = plan
             save_state(state)
-            print(f"SMC M5 retest: {side} {fmt_time(plan['time'])} delivered")
+            print(f"SMC M5 retest: {side} {fmt_time(plan['time'])} shadow={smc_shadow}")
 
     m10_watch = next((item for item in watch if item['pair'] == 'XAUUSD' and item['tf'] == '15m'), {})
     observe_m10 = m10_watch.get('smc_m10_shadow') or state.get('smc_m10_shadow', {}).get('active')
@@ -3571,7 +3594,8 @@ def main():
                 lambda: int(time.time() * 1000), GOLD_LOTS,
                 [cid for cid in chats if roles.get(cid) == "scalp"],
                 lambda cid, text: try_send(token, cid, text, require_ack=True),
-                lambda: save_state(state), lambda *args: record(state, *args), fmt_time, gold_lot_line)
+                lambda: save_state(state), lambda *args: record(state, *args), fmt_time, gold_lot_line,
+                shadow=config.get("fib_m10_shadow") is True)
         except Exception as exc:
             journal["error"] = type(exc).__name__
             print("Auto Fib M10:", type(exc).__name__)

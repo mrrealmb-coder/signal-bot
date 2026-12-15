@@ -54,7 +54,7 @@ class Lifecycle(unittest.TestCase):
         self.ack=True
         self.tick(T-M,[])
 
-    def tick(self, now, bars, *, event=None, enabled=True, age=0, audience=('scalp',)):
+    def tick(self, now, bars, *, event=None, enabled=True, age=0, audience=('scalp',), shadow=False):
         for b in bars:
             b['_snapshot_at']=now
         def deliver(chat,text):
@@ -63,7 +63,14 @@ class Lifecycle(unittest.TestCase):
         with patch.object(fib,'legs',return_value=[event] if event else []):
             fib.poll(self.j,enabled,dict(minute=now//M-age,XAUTUSDT=2.),lambda t:True,
                      lambda off:[{'ct':now//fib.TEN*fib.TEN-1}],lambda:bars,lambda:now,.01,
-                     audience,deliver,lambda:None,lambda *args:self.ledger.append(args),bot.fmt_time,bot.gold_lot_line)
+                     audience,deliver,lambda:None,lambda *args:self.ledger.append(args),bot.fmt_time,bot.gold_lot_line,shadow=shadow)
+
+    def test_shadow_tracks_fill_and_tp_without_delivery(self):
+        self.tick(T+5000,[minute()],event=plan(),shadow=True)
+        self.tick(T+2*M+5000,[minute(),minute(T+M,96,105,5),minute(T+2*M)],shadow=True)
+        self.tick(T+3*M+5000,[minute(T+2*M,101,109),minute(T+3*M)],shadow=True)
+        self.assertFalse(self.sent)
+        self.assertEqual(self.ledger[0][:3],('fib_m10_shadow_t','XAUUSD|10m',1.6))
 
     def post(self):
         self.tick(T+5000,[minute()],event=plan())
