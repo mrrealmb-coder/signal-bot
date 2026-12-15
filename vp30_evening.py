@@ -124,7 +124,8 @@ def settle(s, bars):
 def tick(state, now, http, hosts, area):
     s = state.setdefault("vp30_evening_v1", {})
     s.setdefault("start", now)
-    s.update(mode="shadow", feed="PAXGUSDT")
+    s.setdefault("scalp_since", now)
+    s.update(mode="scalp", feed="PAXGUSDT")
     def fetch(tf, n, end):
         return read(http, hosts, tf, n, end)
     minute = now//M*M
@@ -149,7 +150,7 @@ def tick(state, now, http, hosts, area):
             bars = fetch("1m", lag+1, minute+M-1)
             e, d = bars[-1]["o"], p["side"]
             lo, hi = sorted((p["sl"],p["tp"]))
-            if any(b["l"] <= lo or b["h"] >= hi for b in bars[:-1]) or d*(e-p["sl"])<=.05 or d*(p["tp"]-e)<=0:
+            if any(b["l"] <= lo or b["h"] >= hi for b in bars) or d*(e-p["sl"])<=.05 or d*(p["tp"]-e)<=0:
                 p["skip"] = "crossed"
             else:
                 legacy = state.get("vp", {}).get("XAUUSD|1h") or {}
@@ -159,3 +160,46 @@ def tick(state, now, http, hosts, area):
         if "skip" in p:
             s.setdefault("skipped", []).append(p)
     s["checked"] = t
+
+
+def notify(s, now, chats, roles, send, persist, stamp, basis):
+    for p in s.get("closed", []):
+        for cid, mid in p.get("receipts", {}).items():
+            if cid not in chats or roles.get(cid) != "scalp":
+                continue
+            status = p.setdefault("close_delivery", {})
+            if cid in status:
+                continue
+            reason = {"sl":"SL", "tp":"TP", "time":"24 H1 лаа дууслаа"}[p["reason"]]
+            msg = (f"🧪 VP M30 Evening · {reason} · {stamp(p['exit'])}\n"
+                   f"PAXGUSDT {p['price']:,.2f} · Загварын дүн {p['net']:+.2f}R")
+            status[cid] = "pending"
+            persist()
+            status[cid] = "sent" if send(cid, msg, mid) else "unconfirmed"
+            persist()
+
+    p = s.get("active")
+    if not p or p["signal"] < s["scalp_since"] or not 0 <= now-p["signal"] < 3*M:
+        return
+    side = "BUY 🟢" if p["side"] == 1 else "SELL 🔴"
+    msg = (f"🧪 VP M30 Evening · {side} · {stamp(p['signal'])}\n"
+           f"PAXGUSDT · Оролтын жишиг {p['entry']:,.2f}\n"
+           f"SL {p['sl']:,.2f} · TP {p['tp']:,.2f}\n")
+    off = basis.get("PAXGUSDT")
+    if off is not None and 0 <= now//M-basis.get("minute", -100000) <= 15:
+        msg += (f"XAU/USD ойролцоогоор {p['entry']-off:,.2f}\n"
+                f"SL {p['sl']-off:,.2f} · TP {p['tp']-off:,.2f}\n")
+    msg += "Хаалтыг PAXG үнээр тооцно. Брокерын үнэ зөрж болно."
+    attempts = p.setdefault("delivery", {})
+    for cid in chats:
+        if roles.get(cid) != "scalp" or cid in attempts:
+            continue
+        attempts[cid] = "pending"
+        persist()
+        mid = send(cid, msg, None)
+        if type(mid) is int and mid > 0:
+            p.setdefault("receipts", {})[cid] = mid
+            attempts[cid] = "sent"
+        else:
+            attempts[cid] = "unconfirmed"
+        persist()

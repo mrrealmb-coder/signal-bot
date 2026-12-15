@@ -3701,10 +3701,14 @@ def main():
         try:
             import vp30_evening
             vp30_evening.tick(state, int(time.time()*1000), http_json, BN_HOSTS, value_area)
+            vp30_evening.notify(
+                state["vp30_evening_v1"], int(time.time()*1000), chats, roles,
+                lambda cid, msg, mid: try_send(token, cid, msg, return_id=True, reply_to=mid),
+                lambda: save_state(state), fmt_time, last_fetch.get("gold_basis") or {})
             state["vp30_evening_v1"].pop("error", None)
         except Exception as exc:
             state.setdefault("vp30_evening_v1", {})["error"] = type(exc).__name__
-            print("VP30 shadow:", type(exc).__name__)
+            print("VP30 scalp:", type(exc).__name__)
     save_state(state)
     return 0
 

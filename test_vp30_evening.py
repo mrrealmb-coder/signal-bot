@@ -28,3 +28,23 @@ class Study(unittest.TestCase):
         for month,h in ((7,13),(12,14)):
             t = int(datetime(2026,month,15,h,tzinfo=timezone.utc).timestamp()*1000)
             self.assertEqual(v.local(t).hour,16)
+
+    def test_scalp_only_and_reply_once(self):
+        calls = []
+        p = dict(signal=100, side=1, entry=10, sl=9, tp=11)
+        s = dict(active=p, scalp_since=101)
+        def poll(now=120):
+            v.notify(s, now, ["a","b","c"], dict(a="scalp",b="day",c="scalp"),
+                     lambda cid,msg,mid: calls.append((cid,mid)) or (42 if cid=="a" else None),
+                     lambda:None, str, {})
+        poll()
+        s["scalp_since"] = 99
+        poll(100+3*v.M)
+        self.assertFalse(calls)
+        poll()
+        poll()
+        p.update(reason="tp",exit=400,price=11,net=.7)
+        s["closed"]=[s.pop("active")]
+        poll()
+        poll()
+        self.assertEqual(calls,[("a",None),("c",None),("a",42)])
