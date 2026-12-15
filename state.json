@@ -984,6 +984,7 @@
         "tp_r": 4
       }
     ],
+    "shadow": true,
     "started_at": 1796744834512
   },
   "flow_continuation": {
@@ -3547,6 +3548,7 @@
     "version": 1
   },
   "smc_retest": {},
+  "smc_shadow": true,
   "st": {
     "BTCUSD|15m": {
       "dir": -1,
