@@ -852,7 +852,7 @@
       "fill_bar": 1797326400000,
       "impulse_end": 3710.75,
       "lots": 0.01,
-      "next_minute": 1797329460000,
+      "next_minute": 1797329520000,
       "observed_at": 1797324015276,
       "shadow": true,
       "sl": 3690.24,
@@ -3728,6 +3728,11 @@
       "time": 1797267600000,
       "tp": 3582.4668636610886
     }
+  },
+  "vp30_evening_v1": {
+    "feed": "PAXGUSDT",
+    "mode": "shadow",
+    "start": 1797329534686
   },
   "vp_announced": true,
   "vp_ct": {
