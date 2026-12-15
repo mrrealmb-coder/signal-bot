@@ -3697,6 +3697,14 @@ def main():
     except OSError:
         pass
     reconcile_smc_feed(state, now_ms)
+    if __name__ == "__main__":
+        try:
+            import vp30_evening
+            vp30_evening.tick(state, int(time.time()*1000), http_json, BN_HOSTS, value_area)
+            state["vp30_evening_v1"].pop("error", None)
+        except Exception as exc:
+            state.setdefault("vp30_evening_v1", {})["error"] = type(exc).__name__
+            print("VP30 shadow:", type(exc).__name__)
     save_state(state)
     return 0
 
