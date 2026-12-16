@@ -294,6 +294,19 @@
       "verdict": "allow",
       "version": "xau-auction-v1"
     },
+    "smc|XAUUSD|15m|1797436800000|-1": {
+      "cut": 1797436800000,
+      "entry": 3638.4399999999996,
+      "high": 3615.46,
+      "low": 3611.21,
+      "pattern": "acceptance",
+      "side": -1,
+      "sl": 3651.294717290599,
+      "source": "PAXGUSDT",
+      "tp": 3612.7305654188012,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
+    },
     "va80|XAUUSD|15m|1795393800000|-1": {
       "cut": 1795393800000,
       "entry": 3575.02,
@@ -947,7 +960,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797436200000,
+    "checked_close": 1797436800000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3846,37 +3859,40 @@
     "XAUUSD|15m": {
       "dir": -1,
       "frozen": {
-        "_basis": -11.95,
+        "_basis": -12.72,
         "_frozen_version": 1,
         "_source": "binance:XAUTUSDT",
         "close_time": null,
         "ct": false,
         "dir": -1,
-        "entry": 3655.71,
-        "expires": 1797448500000,
+        "entry": 3638.44,
+        "expires": 1797458400000,
         "fill_time": null,
-        "fvg": null,
+        "fvg": [
+          3634.6499999999996,
+          3638.4399999999996
+        ],
         "htf_tf": "1h",
         "kind": "BOS",
-        "level": 3648.1,
-        "level_time": 1797419700000,
+        "level": 3628.8199999999997,
+        "level_time": 1797428700000,
         "ob": [
-          3655.71,
-          3664.3599999999997
+          3638.4399999999996,
+          3649.3799999999997
         ],
         "ob_mid": false,
-        "ob_time": 1797421500000,
-        "sl": 3665.88,
+        "ob_time": 1797433200000,
+        "sl": 3651.29,
         "sma": true,
         "status": "pending",
         "test": false,
-        "time": 1797426900000,
-        "tp": 3635.37
+        "time": 1797436800000,
+        "tp": 3612.73
       },
       "sent": false,
       "shadow": true,
       "status": "pending",
-      "time": 1797426900000
+      "time": 1797436800000
     },
     "XAUUSD|1h": {
       "dir": -1,
@@ -3900,8 +3916,8 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797436200000,
-    "last_setup": 1797426600000,
+    "checked_close": 1797436800000,
+    "last_setup": 1797436800000,
     "records": [
       {
         "_basis": -11.3,
@@ -4013,6 +4029,19 @@
         "status": "superseded_by_m15",
         "time": 1797426600000,
         "tp": 3649.19
+      },
+      {
+        "_basis": -12.72,
+        "_source": "binance:XAUTUSDT",
+        "decided_at": 1797436821704,
+        "dir": -1,
+        "entry": 3642.99,
+        "expires": 1797458400000,
+        "seen_at": 1797436821704,
+        "sl": 3650.95,
+        "status": "m15_occupied",
+        "time": 1797436800000,
+        "tp": 3627.07
       }
     ],
     "started_at": 1795695372597,
@@ -4151,7 +4180,7 @@
     }
   },
   "vp30_evening_v1": {
-    "checked": 1797435000000,
+    "checked": 1797436800000,
     "daily": {
       "2026-03-11": 5175.59,
       "2026-03-12": 5092.01,
