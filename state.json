@@ -959,8 +959,26 @@
     "v": 1
   },
   "fib_m10": {
-    "active": null,
-    "checked_close": 1797441600000,
+    "active": {
+      "_basis": -12.63,
+      "_source": "binance:XAUTUSDT",
+      "chats": [],
+      "dir": -1,
+      "eligible": true,
+      "entry": 3645.63,
+      "expires": 1797615000000,
+      "impulse_end": 3614.22,
+      "lots": 0.01,
+      "next_minute": 1797442200000,
+      "observed_at": 1797442219736,
+      "shadow": true,
+      "sl": 3665.04,
+      "status": "pending",
+      "time": 1797442200000,
+      "tp": 3567.99,
+      "tp_r": 4
+    },
+    "checked_close": 1797442200000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3935,7 +3953,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797441600000,
+    "checked_close": 1797442200000,
     "last_setup": 1797436800000,
     "records": [
       {
@@ -4199,7 +4217,7 @@
     }
   },
   "vp30_evening_v1": {
-    "checked": 1797440400000,
+    "checked": 1797442200000,
     "daily": {
       "2026-03-11": 5175.59,
       "2026-03-12": 5092.01,
