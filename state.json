@@ -943,7 +943,7 @@
       "expires": 1797589200000,
       "impulse_end": 3649.17,
       "lots": 0.01,
-      "next_minute": 1797416940000,
+      "next_minute": 1797417000000,
       "observed_at": 1797416413696,
       "shadow": true,
       "sl": 3692.73,
@@ -952,7 +952,7 @@
       "tp": 3609.53,
       "tp_r": 4
     },
-    "checked_close": 1797416400000,
+    "checked_close": 1797417000000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3807,7 +3807,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797416400000,
+    "checked_close": 1797417000000,
     "last_setup": 1797243600000,
     "records": [
       {
