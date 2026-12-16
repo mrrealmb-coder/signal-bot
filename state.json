@@ -900,7 +900,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797409200000,
+    "checked_close": 1797409800000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -1072,24 +1072,22 @@
   },
   "flow_continuation": {
     "XAUUSD|1m": {
-      "_basis": -13.88,
+      "_basis": -12.52,
       "_source": "binance:XAUTUSDT",
-      "close_time": 1797396960000,
-      "delta": 8.6147,
-      "dir": 1,
-      "end": 1797400320000,
-      "entry": 3686.1,
-      "exit": 3686.74,
-      "fill_time": 1797396720000,
+      "delta": -0.0123,
+      "dir": -1,
+      "end": 1797413400000,
+      "entry": 3670.74,
+      "fill_time": 1797409800000,
       "lots": 0.01,
-      "observed_at": 1797396726148,
-      "range_high": 3686.02,
-      "range_low": 3685.79,
+      "observed_at": 1797409806570,
+      "range_high": 3671.78,
+      "range_low": 3670.29,
       "shadow": true,
-      "sl": 3685.78,
-      "status": "tp",
-      "time": 1797396720000,
-      "tp": 3686.74
+      "sl": 3671.79,
+      "status": "open",
+      "time": 1797409800000,
+      "tp": 3666.9
     }
   },
   "flow_continuation_mode": "shadow",
@@ -3716,7 +3714,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797409200000,
+    "checked_close": 1797409800000,
     "last_setup": 1797243600000,
     "records": [
       {
