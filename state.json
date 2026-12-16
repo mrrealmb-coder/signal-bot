@@ -960,7 +960,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797446400000,
+    "checked_close": 1797447000000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -3906,7 +3906,7 @@
         "dir": -1,
         "entry": 3638.44,
         "expires": 1797458400000,
-        "fill_time": null,
+        "fill_time": 1797446700000,
         "fvg": [
           3634.6499999999996,
           3638.4399999999996
@@ -3923,14 +3923,14 @@
         "ob_time": 1797433200000,
         "sl": 3651.29,
         "sma": true,
-        "status": "pending",
+        "status": "filled",
         "test": false,
         "time": 1797436800000,
         "tp": 3612.73
       },
       "sent": false,
       "shadow": true,
-      "status": "pending",
+      "status": "filled",
       "time": 1797436800000
     },
     "XAUUSD|1h": {
@@ -3955,7 +3955,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797446400000,
+    "checked_close": 1797447000000,
     "last_setup": 1797436800000,
     "records": [
       {
