@@ -868,8 +868,10 @@
       },
       {
         "chat": "scalp",
+        "close_time": 1797473225686,
         "dir": "SELL",
         "entry": 3660.5,
+        "exit": 3676.57,
         "expires": null,
         "id": "va|XAUUSD|15m|1797465600000",
         "lots": 0.01,
@@ -877,12 +879,13 @@
         "name": "🧪 VA 80%",
         "order": "market",
         "pair": "XAUUSD",
+        "r": -1.0,
         "signal_time": 1797465600000,
         "sl": 3676.57,
-        "status": "open",
+        "status": "sl",
         "tf": "15m",
         "tp": 3613.0,
-        "updated": 1797465605890
+        "updated": 1797473225686
       }
     ],
     "v": 1
@@ -2900,6 +2903,19 @@
       "r": -1.0,
       "sl": 3650.15,
       "t": 1797461527044
+    },
+    {
+      "dir": "SELL",
+      "entry": 3660.5,
+      "exit": 3676.57,
+      "how": "SL",
+      "k": "XAUUSD|15m",
+      "m": "va_t",
+      "open": 1797465600000,
+      "pips": -160.7,
+      "r": -1.0,
+      "sl": 3676.57,
+      "t": 1797473231674
     }
   ],
   "ledger": [
@@ -3820,6 +3836,12 @@
       "m": "flow_continuation_shadow_t",
       "r": -1.0,
       "t": 1797461527044
+    },
+    {
+      "k": "XAUUSD|15m",
+      "m": "va_t",
+      "r": -1.0,
+      "t": 1797473231674
     }
   ],
   "ledger_start": 1793195530901,
@@ -4202,6 +4224,9 @@
     "XAUUSD|15m": {
       "_basis": -13.72,
       "_source": "binance:PAXGUSDT",
+      "close_ids": {
+        "-5078732888": 378
+      },
       "dir": -1,
       "end": 1797543900000,
       "entry": 3660.5,
@@ -4210,7 +4235,7 @@
       },
       "sent": true,
       "sl": 3676.5729980709953,
-      "status": "open",
+      "status": "sl",
       "time": 1797465600000,
       "tp": 3613.0
     }
