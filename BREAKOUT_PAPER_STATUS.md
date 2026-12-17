@@ -1,9 +1,9 @@
 # Independent Breakout paper test
 
 Started (UTC): 2026-11-07T18:15:15.807000+00:00
-Last checked (UTC): 2026-12-16T21:49:38.843000+00:00
+Last checked (UTC): 2026-12-17T02:31:58.174000+00:00
 
-Independently detected paper setups: 98; profile eligible: 29; completed resolved pairs: 10; fetch/validation errors: 0.
+Independently detected paper setups: 100; profile eligible: 30; completed resolved pairs: 11; fetch/validation errors: 0.
 No Telegram messages, no broker orders, no change to original Entry/SL/TP. Prior UTC-day XAUT candle-volume proxy, not broker footprint. Uses raw XAUT prices, NOT spot-adjusted broker prices. No state.json or Telegram acknowledgement dependency. Signals before this independent test initialization excluded.
 
 |Plan|Signal UTC|Profile gate|2R result|Profile result|Reach pip|
@@ -106,12 +106,14 @@ No Telegram messages, no broker orders, no change to original Entry/SL/TP. Prior
 |entry-v1:1797376500000:-1|2026-12-15T23:15:00+00:00|eligible|crossed_before_publication|crossed_before_publication|0.0 (incomplete)|
 |entry-v1:1797408900000:-1|2026-12-16T08:15:00+00:00|no_level|crossed_before_publication|not admitted|0.0 (incomplete)|
 |entry-v1:1797426900000:-1|2026-12-16T13:15:00+00:00|no_level|time_exit|not admitted|222.7|
+|entry-v1:1797462900000:1|2026-12-16T23:15:00+00:00|eligible|sl|sl|92.6|
+|entry-v1:1797473700000:1|2026-12-17T02:15:00+00:00|no_level|crossed_before_publication|not admitted|0.0 (incomplete)|
 
 Same completed pairs, $0.60/oz modeled costs:
-- baseline: net -2.10R; mean reach error 214.85 pip.
-- profile: net +5.37R; mean reach error 290.60 pip.
+- baseline: net -3.18R; mean reach error 200.41 pip.
+- profile: net +4.29R; mean reach error 269.55 pip.
 
 Ambiguous or data-gap outcomes are retained in breakout_paper_state.json and excluded from resolved-pair totals. Unequal entry availability and no-level/too-close skips are not wins. This is a delayed paper observation of frozen signal-time rules, not proof of live executions.
 
 Modeled activation is signal close +60s; processing is delayed, so this is not a live execution-latency test.
-Skipped downtime windows: 1. Detector watermark: 1797457500000.
+Skipped downtime windows: 1. Detector watermark: 1797474600000.
