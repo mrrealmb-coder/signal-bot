@@ -873,26 +873,8 @@
     "v": 1
   },
   "fib_m10": {
-    "active": {
-      "_basis": -13.64,
-      "_source": "binance:XAUTUSDT",
-      "chats": [],
-      "dir": 1,
-      "eligible": true,
-      "entry": 3666.26,
-      "expires": 1797668400000,
-      "impulse_end": 3686.67,
-      "lots": 0.01,
-      "next_minute": 1797498540000,
-      "observed_at": 1797495617282,
-      "shadow": true,
-      "sl": 3653.65,
-      "status": "pending",
-      "time": 1797495600000,
-      "tp": 3716.7,
-      "tp_r": 4
-    },
-    "checked_close": 1797498000000,
+    "active": null,
+    "checked_close": 1797498600000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -1136,6 +1118,26 @@
         "status": "extended",
         "time": 1797477000000,
         "tp": 3713.34,
+        "tp_r": 4
+      },
+      {
+        "_basis": -13.64,
+        "_source": "binance:XAUTUSDT",
+        "chats": [],
+        "decided_at": 1797498616872,
+        "dir": 1,
+        "eligible": true,
+        "entry": 3666.26,
+        "expires": 1797668400000,
+        "impulse_end": 3686.67,
+        "lots": 0.01,
+        "next_minute": 1797498600000,
+        "observed_at": 1797495617282,
+        "shadow": true,
+        "sl": 3653.65,
+        "status": "replaced",
+        "time": 1797495600000,
+        "tp": 3716.7,
         "tp_r": 4
       }
     ],
@@ -4059,7 +4061,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797498000000,
+    "checked_close": 1797498600000,
     "last_setup": 1797436800000,
     "records": [
       {
