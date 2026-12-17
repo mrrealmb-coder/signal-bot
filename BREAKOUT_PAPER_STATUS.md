@@ -1,9 +1,9 @@
 # Independent Breakout paper test
 
 Started (UTC): 2026-11-07T18:15:15.807000+00:00
-Last checked (UTC): 2026-12-17T16:41:18.210000+00:00
+Last checked (UTC): 2026-12-17T21:19:27.238000+00:00
 
-Independently detected paper setups: 100; profile eligible: 30; completed resolved pairs: 11; fetch/validation errors: 0.
+Independently detected paper setups: 101; profile eligible: 30; completed resolved pairs: 11; fetch/validation errors: 0.
 No Telegram messages, no broker orders, no change to original Entry/SL/TP. Prior UTC-day XAUT candle-volume proxy, not broker footprint. Uses raw XAUT prices, NOT spot-adjusted broker prices. No state.json or Telegram acknowledgement dependency. Signals before this independent test initialization excluded.
 
 |Plan|Signal UTC|Profile gate|2R result|Profile result|Reach pip|
@@ -108,6 +108,7 @@ No Telegram messages, no broker orders, no change to original Entry/SL/TP. Prior
 |entry-v1:1797426900000:-1|2026-12-16T13:15:00+00:00|no_level|time_exit|not admitted|222.7|
 |entry-v1:1797462900000:1|2026-12-16T23:15:00+00:00|eligible|sl|sl|92.6|
 |entry-v1:1797473700000:1|2026-12-17T02:15:00+00:00|no_level|crossed_before_publication|not admitted|0.0 (incomplete)|
+|entry-v1:1797529500000:1|2026-12-17T17:45:00+00:00|no_level|filled|not admitted|99.4 (incomplete)|
 
 Same completed pairs, $0.60/oz modeled costs:
 - baseline: net -3.18R; mean reach error 200.41 pip.
@@ -116,4 +117,4 @@ Same completed pairs, $0.60/oz modeled costs:
 Ambiguous or data-gap outcomes are retained in breakout_paper_state.json and excluded from resolved-pair totals. Unequal entry availability and no-level/too-close skips are not wins. This is a delayed paper observation of frozen signal-time rules, not proof of live executions.
 
 Modeled activation is signal close +60s; processing is delayed, so this is not a live execution-latency test.
-Skipped downtime windows: 1. Detector watermark: 1797525000000.
+Skipped downtime windows: 1. Detector watermark: 1797542100000.
