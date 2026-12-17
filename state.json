@@ -806,27 +806,6 @@
   "feed": {
     "signals": [
       {
-        "chat": "day",
-        "close_time": 1797302106169,
-        "dir": "SELL",
-        "entry": 3663.79,
-        "exit": 3690.9,
-        "expires": null,
-        "id": "vp|XAUUSD|1h|1797267600000",
-        "lots": 0.01,
-        "method": "vp",
-        "name": "📦 VP",
-        "order": "market",
-        "pair": "XAUUSD",
-        "r": -1.0,
-        "signal_time": 1797267600000,
-        "sl": 3690.9,
-        "status": "sl",
-        "tf": "1h",
-        "tp": 3582.47,
-        "updated": 1797302106169
-      },
-      {
         "chat": "scalp",
         "close_time": 1797410346031,
         "dir": "BUY",
@@ -850,8 +829,10 @@
       },
       {
         "chat": "day",
+        "close_time": 1797497999999,
         "dir": "SELL",
         "entry": 3665.98,
+        "exit": 3675.08,
         "expires": null,
         "id": "vp|XAUUSD|1h|1797411600000",
         "lots": 0.01,
@@ -859,12 +840,13 @@
         "name": "📦 VP",
         "order": "market",
         "pair": "XAUUSD",
+        "r": -0.43,
         "signal_time": 1797411600000,
         "sl": 3687.03,
-        "status": "open",
+        "status": "time",
         "tf": "1h",
         "tp": 3602.82,
-        "updated": 1797411606555
+        "updated": 1797498006215
       },
       {
         "chat": "scalp",
@@ -901,7 +883,7 @@
       "expires": 1797668400000,
       "impulse_end": 3686.67,
       "lots": 0.01,
-      "next_minute": 1797497940000,
+      "next_minute": 1797498000000,
       "observed_at": 1797495617282,
       "shadow": true,
       "sl": 3653.65,
@@ -910,7 +892,7 @@
       "tp": 3716.7,
       "tp_r": 4
     },
-    "checked_close": 1797497400000,
+    "checked_close": 1797498000000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -2967,6 +2949,19 @@
       "r": -1.0,
       "sl": 3679.48,
       "t": 1797484149039
+    },
+    {
+      "dir": "SELL",
+      "entry": 3665.98,
+      "exit": 3675.08,
+      "how": "Хугацаа дууссан",
+      "k": "XAUUSD|1h",
+      "m": "vp",
+      "open": 1797411600000,
+      "pips": -91.0,
+      "r": -0.43,
+      "sl": 3687.03,
+      "t": 1797498014958
     }
   ],
   "ledger": [
@@ -3899,6 +3894,12 @@
       "m": "flow_continuation_shadow_t",
       "r": -1.0,
       "t": 1797484149039
+    },
+    {
+      "k": "XAUUSD|1h",
+      "m": "vp",
+      "r": -0.43,
+      "t": 1797498014958
     }
   ],
   "ledger_start": 1793195530901,
@@ -4058,7 +4059,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797497400000,
+    "checked_close": 1797498000000,
     "last_setup": 1797436800000,
     "records": [
       {
@@ -4315,7 +4316,7 @@
       "entry": 3665.98,
       "sent": true,
       "sl": 3687.0349085696607,
-      "status": "open",
+      "status": "time",
       "time": 1797411600000,
       "tp": 3602.8152742910174
     }
@@ -4545,25 +4546,22 @@
       "tp": 93.2848408903325
     },
     "XAUUSD|1h": {
-      "_basis": -15.41,
+      "_basis": -16.4,
       "_source": "binance:PAXGUSDT",
       "dir": 1,
-      "entry": 3718.68,
-      "sent": true,
-      "sl": 3693.7201248061574,
-      "status": "sl",
-      "time": 1797361200000,
-      "tp": 3793.559625581527
+      "entry": 3677.65,
+      "sent": false,
+      "sl": 3654.9488878605043,
+      "status": "open",
+      "time": 1797476400000,
+      "tp": 3745.7533364184883
     }
   },
   "vp_ct_announced": true,
   "vp_scalp": {
     "receipts": {
-      "vp|XAUUSD|1h|1797267600000": {
-        "-5078732888": "sl"
-      },
       "vp|XAUUSD|1h|1797411600000": {
-        "-5078732888": "open"
+        "-5078732888": "time"
       }
     },
     "since": 1796377920000
