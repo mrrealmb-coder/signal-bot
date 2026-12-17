@@ -539,22 +539,6 @@
   },
   "ct_announced": true,
   "day": {
-    "smc|XAUUSD|15m": {
-      "_basis": -15.65,
-      "_source": "binance:XAUTUSDT",
-      "copy": true,
-      "cut": 1797284700000,
-      "dir": -1,
-      "entry": 3693.16,
-      "kind": "day",
-      "led": "smc_d",
-      "pair": "XAUUSD",
-      "px": null,
-      "sl": 3699.29,
-      "status": "done",
-      "tf": "15m",
-      "time": 1797244200000
-    },
     "vp|XAUUSD|1h": {
       "_basis": -12.76,
       "_source": "binance:PAXGUSDT",
