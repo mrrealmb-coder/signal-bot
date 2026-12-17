@@ -398,6 +398,19 @@
       "verdict": "allow",
       "version": "xau-auction-v1"
     },
+    "va80|XAUUSD|15m|1797547500000|-1": {
+      "cut": 1797547500000,
+      "entry": 3687.98,
+      "high": 3681.39,
+      "low": 3680.05,
+      "pattern": "neutral",
+      "side": 0,
+      "sl": 3691.677350094697,
+      "source": "PAXGUSDT",
+      "tp": 3653.0,
+      "verdict": "allow",
+      "version": "xau-auction-v1"
+    },
     "vp|XAUUSD|1h|1795539600000|-1": {
       "cut": 1795539600000,
       "entry": 3564.25,
@@ -852,6 +865,24 @@
         "tf": "15m",
         "tp": 3613.0,
         "updated": 1797473225686
+      },
+      {
+        "chat": "scalp",
+        "dir": "SELL",
+        "entry": 3687.98,
+        "expires": null,
+        "id": "va|XAUUSD|15m|1797547500000",
+        "lots": 0.01,
+        "method": "va",
+        "name": "🧪 VA 80%",
+        "order": "market",
+        "pair": "XAUUSD",
+        "signal_time": 1797547500000,
+        "sl": 3691.68,
+        "status": "open",
+        "tf": "15m",
+        "tp": 3653.0,
+        "updated": 1797547506398
       }
     ],
     "v": 1
@@ -4285,22 +4316,19 @@
   "update_offset": 291487620,
   "va": {
     "XAUUSD|15m": {
-      "_basis": -13.72,
+      "_basis": -6.44,
       "_source": "binance:PAXGUSDT",
-      "close_ids": {
-        "-5078732888": 378
-      },
       "dir": -1,
-      "end": 1797543900000,
-      "entry": 3660.5,
+      "end": 1797631200000,
+      "entry": 3687.98,
       "entry_ids": {
-        "-5078732888": 377
+        "-5078732888": 380
       },
       "sent": true,
-      "sl": 3676.5729980709953,
-      "status": "sl",
-      "time": 1797465600000,
-      "tp": 3613.0
+      "sl": 3691.677350094697,
+      "status": "open",
+      "time": 1797547500000,
+      "tp": 3653.0
     }
   },
   "va80_delivery": "scalp-reply-v1",
