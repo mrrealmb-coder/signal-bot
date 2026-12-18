@@ -917,26 +917,7 @@
     "v": 1
   },
   "fib_m10": {
-    "active": {
-      "_basis": -11.34,
-      "_source": "binance:XAUTUSDT",
-      "chats": [],
-      "dir": -1,
-      "eligible": true,
-      "entry": 3645.63,
-      "expires": 1797782400000,
-      "fill_bar": 1797610560000,
-      "impulse_end": 3626.57,
-      "lots": 0.01,
-      "next_minute": 1797616920000,
-      "observed_at": 1797609615619,
-      "shadow": true,
-      "sl": 3657.41,
-      "status": "filled",
-      "time": 1797609600000,
-      "tp": 3598.51,
-      "tp_r": 4
-    },
+    "active": null,
     "checked_close": 1797616800000,
     "enabled": true,
     "new_signal_tp_r": 4,
@@ -1241,6 +1222,31 @@
         "status": "replaced",
         "time": 1797592200000,
         "tp": 3583.32,
+        "tp_r": 4
+      },
+      {
+        "_basis": -11.34,
+        "_source": "binance:XAUTUSDT",
+        "chats": [],
+        "decided_at": 1797616995100,
+        "dir": -1,
+        "eligible": true,
+        "entry": 3645.63,
+        "exit_bar": 1797616920000,
+        "exit_price": 3657.41,
+        "expires": 1797782400000,
+        "fill_bar": 1797610560000,
+        "gross_r": -1.0,
+        "impulse_end": 3626.57,
+        "lots": 0.01,
+        "net_r": -1.0509337860780996,
+        "next_minute": 1797616920000,
+        "observed_at": 1797609615619,
+        "shadow": true,
+        "sl": 3657.41,
+        "status": "sl",
+        "time": 1797609600000,
+        "tp": 3598.51,
         "tp_r": 4
       }
     ],
@@ -3171,6 +3177,19 @@
       "r": -1.18,
       "sl": 3648.02,
       "t": 1797612487303
+    },
+    {
+      "dir": "SELL",
+      "entry": 3645.63,
+      "exit": 3657.41,
+      "how": "SL",
+      "k": "XAUUSD|10m",
+      "m": "fib_m10_shadow_t",
+      "open": 1797610560000,
+      "pips": -117.8,
+      "r": -1.0,
+      "sl": 3657.41,
+      "t": 1797616995100
     }
   ],
   "ledger": [
@@ -4157,6 +4176,12 @@
       "m": "flow_continuation_shadow_t",
       "r": -1.18,
       "t": 1797612487303
+    },
+    {
+      "k": "XAUUSD|10m",
+      "m": "fib_m10_shadow_t",
+      "r": -1.0,
+      "t": 1797616995100
     }
   ],
   "ledger_start": 1793195530901,
