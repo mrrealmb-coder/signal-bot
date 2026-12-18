@@ -4233,14 +4233,14 @@
         "ob_time": 1797571800000,
         "sl": 3681.26,
         "sma": true,
-        "status": "pending",
+        "status": "expired",
         "test": false,
         "time": 1797579900000,
         "tp": 3662.03
       },
       "sent": false,
       "shadow": true,
-      "status": "pending",
+      "status": "expired",
       "time": 1797579900000
     },
     "XAUUSD|1h": {
