@@ -892,7 +892,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797562200000,
+    "checked_close": 1797562800000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -4680,15 +4680,15 @@
       "tp": 93.2848408903325
     },
     "XAUUSD|1h": {
-      "_basis": -16.4,
+      "_basis": -15.84,
       "_source": "binance:PAXGUSDT",
       "dir": 1,
-      "entry": 3677.65,
+      "entry": 3702.6200000000003,
       "sent": false,
-      "sl": 3654.9488878605043,
-      "status": "open",
-      "time": 1797476400000,
-      "tp": 3745.7533364184883
+      "sl": 3682.4221913134215,
+      "status": "sl",
+      "time": 1797559200000,
+      "tp": 3763.2134260597363
     }
   },
   "vp_ct_announced": true,
