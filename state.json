@@ -1257,10 +1257,12 @@
     "XAUUSD|1m": {
       "_basis": -14.07,
       "_source": "binance:XAUTUSDT",
+      "close_time": 1797627667585,
       "delta": -0.8566,
       "dir": -1,
       "end": 1797630300000,
       "entry": 3649.57,
+      "exit": 3651.6200000000003,
       "fill_time": 1797627360000,
       "lots": 0.01,
       "observed_at": 1797627366366,
@@ -1268,7 +1270,7 @@
       "range_low": 3650.6000000000004,
       "shadow": true,
       "sl": 3651.2,
-      "status": "open",
+      "status": "sl",
       "time": 1797627360000,
       "tp": 3646.31
     }
@@ -3201,6 +3203,19 @@
       "r": -1.0,
       "sl": 3660.46,
       "t": 1797617113318
+    },
+    {
+      "dir": "SELL",
+      "entry": 3649.57,
+      "exit": 3651.62,
+      "how": "SL",
+      "k": "XAUUSD|1m",
+      "m": "flow_continuation_shadow_t",
+      "open": 1797627360000,
+      "pips": -20.5,
+      "r": -1.26,
+      "sl": 3651.2,
+      "t": 1797627667585
     }
   ],
   "ledger": [
@@ -4199,6 +4214,12 @@
       "m": "smc_shadow_t",
       "r": -1.0,
       "t": 1797617113318
+    },
+    {
+      "k": "XAUUSD|1m",
+      "m": "flow_continuation_shadow_t",
+      "r": -1.26,
+      "t": 1797627667585
     }
   ],
   "ledger_start": 1793195530901,
