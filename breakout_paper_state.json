@@ -1,10 +1,10 @@
 {
   "version": "independent-breakout-paper-v1",
   "started_at": 1794075315807,
-  "last_run": 1797542367238,
-  "watermark": 1797542100000,
+  "last_run": 1797557540692,
+  "watermark": 1797557400000,
   "last_by_direction": {
-    "-1": 1797436800000,
+    "-1": 1797549300000,
     "1": 1797529500000
   },
   "records": {
@@ -7191,14 +7191,18 @@
         "lots": 0.02,
         "basis": 0,
         "source": "binance:XAUTUSDT",
-        "status": "filled",
-        "last_ct": 1797542339999,
+        "status": "sl",
+        "last_ct": 1797543179999,
         "fill": 3693.32,
         "filled_at": 1797529620000,
         "filled_bar": 1797529679999,
         "hold_until": 1797551220000,
         "favorable_pips_upper": 98.99999999999636,
-        "adverse_pips_upper": 88.90000000000327
+        "adverse_pips_upper": 96.20000000000346,
+        "ended_at": 1797543180000,
+        "exit": 3683.7,
+        "gross_pips": -96.20000000000346,
+        "gross_r": -1.0041753653444636
       },
       "profile": null,
       "observer": {
@@ -7216,19 +7220,26 @@
         "lots": 0.02,
         "basis": 0,
         "source": "binance:XAUTUSDT",
-        "status": "filled",
-        "last_ct": 1797542339999,
+        "status": "sl",
+        "last_ct": 1797543179999,
         "fill": 3693.32,
         "filled_at": 1797529620000,
         "filled_bar": 1797529679999,
         "hold_until": 1797551220000,
         "favorable_pips_upper": 98.99999999999636,
-        "adverse_pips_upper": 88.90000000000327
+        "adverse_pips_upper": 96.20000000000346,
+        "ended_at": 1797543180000,
+        "exit": 3683.7,
+        "gross_pips": -96.20000000000346,
+        "gross_r": -1.0041753653444636
       },
       "reach": 9.9399999999996,
       "measurement": "conservative pre-original-SL favorable reach; not exact reversal",
       "origin": "independent_paper",
-      "complete": false
+      "complete": true,
+      "reach_complete": true,
+      "baseline_error_pips": 92.20000000000255,
+      "large_move": false
     }
   },
   "errors": {},
@@ -7358,7 +7369,8 @@
     "1797436800000": "blocked_active_plan",
     "1797462900000": "paper_setup",
     "1797473700000": "paper_setup",
-    "1797529500000": "paper_setup"
+    "1797529500000": "paper_setup",
+    "1797549300000": "risk_distance"
   },
   "source_mode": "independent raw XAUTUSDT",
   "skipped": [
