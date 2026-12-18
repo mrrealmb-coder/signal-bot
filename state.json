@@ -928,7 +928,7 @@
       "fill_bar": 1797610560000,
       "impulse_end": 3626.57,
       "lots": 0.01,
-      "next_minute": 1797611100000,
+      "next_minute": 1797611160000,
       "observed_at": 1797609615619,
       "shadow": true,
       "sl": 3657.41,
@@ -4248,7 +4248,7 @@
         "dir": -1,
         "entry": 3653.15,
         "expires": 1797624000000,
-        "fill_time": null,
+        "fill_time": 1797610500000,
         "fvg": [
           3648.69,
           3649.75
@@ -4265,14 +4265,14 @@
         "ob_time": 1797597000000,
         "sl": 3660.46,
         "sma": true,
-        "status": "pending",
+        "status": "filled",
         "test": false,
         "time": 1797602400000,
         "tp": 3638.53
       },
       "sent": false,
       "shadow": true,
-      "status": "pending",
+      "status": "filled",
       "time": 1797602400000
     },
     "XAUUSD|1h": {
