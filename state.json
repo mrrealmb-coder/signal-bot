@@ -928,7 +928,7 @@
       "fill_bar": 1797610560000,
       "impulse_end": 3626.57,
       "lots": 0.01,
-      "next_minute": 1797613140000,
+      "next_minute": 1797613200000,
       "observed_at": 1797609615619,
       "shadow": true,
       "sl": 3657.41,
@@ -937,7 +937,7 @@
       "tp": 3598.51,
       "tp_r": 4
     },
-    "checked_close": 1797612600000,
+    "checked_close": 1797613200000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -4316,7 +4316,7 @@
   },
   "smc_m10_shadow": {
     "active": null,
-    "checked_close": 1797612600000,
+    "checked_close": 1797613200000,
     "last_setup": 1797578400000,
     "records": [
       {
@@ -4593,7 +4593,7 @@
     }
   },
   "vp30_evening_v1": {
-    "checked": 1797611400000,
+    "checked": 1797613200000,
     "daily": {
       "2026-03-13": 5019.62,
       "2026-03-16": 4998.25,
