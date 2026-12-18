@@ -918,7 +918,7 @@
   },
   "fib_m10": {
     "active": null,
-    "checked_close": 1797627000000,
+    "checked_close": 1797627600000,
     "enabled": true,
     "new_signal_tp_r": 4,
     "outbox": [],
@@ -4635,7 +4635,7 @@
     }
   },
   "vp30_evening_v1": {
-    "checked": 1797625800000,
+    "checked": 1797627600000,
     "daily": {
       "2026-03-13": 5019.62,
       "2026-03-16": 4998.25,
